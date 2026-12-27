@@ -318,9 +318,6 @@ input[type=range]{width:100%;accent-color:var(--copper);height:26px}
 .log-acts{display:flex;gap:6px;margin-top:7px}
 .btn-mini{flex-shrink:0;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 11px;font-size:.7rem;font-weight:700;cursor:pointer}
 .btn-mini.recall{border-color:var(--crema);color:var(--crema)}
-/* 匯出是這張卡片唯一的動作，而且很久才按一次 —— 共用的 .btn-sm 只有 38px，
-   手機上按不準。不動 .btn-sm（新建手法那些也在用），只把這一顆加高。 */
-#doExport{min-height:44px;padding-left:22px;padding-right:22px}
 /* 校準的一鍵套用是主要動作，不是日誌那排次要按鈕：
    給它足夠的觸控高度（.btn-mini 的 27px 在手機上按不準）並拉開與上一行文字的距離 */
 .btn-mini.apply-calib{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;
@@ -676,22 +673,6 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
     <details>
       <summary style="font-size:.95rem;color:var(--text);font-weight:700">沖煮日誌（本機儲存）</summary>
       <div style="margin-top:8px"><details open><summary id="logCount">尚無紀錄</summary><div id="logList"></div></details></div>
-    </details>
-  </div>
-
-  <!-- 備份：唯讀功能，只把 localStorage 的五個鍵讀出來做成一個檔案 -->
-  <div class="card">
-    <details>
-      <summary style="font-size:.95rem;color:var(--text);font-weight:700">備份（把資料存成檔案）</summary>
-      <div class="hint" style="margin-top:8px" id="bkSummary">—</div>
-      <div class="btn-row" style="margin-top:12px">
-        <button class="btn-sm" id="doExport">匯出備份檔</button>
-      </div>
-      <div class="hint" style="margin-top:10px">
-        沖煮日誌、自訂手法、豆況與研磨／水溫校準、偏好設定全部包在一個 JSON 檔裡。
-        清掉網站資料、換手機、或把 App 移除重裝都會讓這些消失，<b>校準尤其可惜</b> —— 那是一杯一杯累積出來的。<br>
-        <b>※ 這一版還不能把備份檔讀回來</b>，匯入還原之後才會做，所以請先把檔案留著。檔案是純文字，沒有加密。
-      </div>
     </details>
   </div>
 
@@ -2726,105 +2707,7 @@ function renderLogs(){
        ${last.cfg?'<button class="btn-mini recall" data-i="0" style="margin-left:6px">一鍵沿用</button>':''}`
     : '尚無沖煮紀錄。完成第一杯後，這裡會顯示上次的參數並可一鍵沿用。';
   renderCalibration();
-  renderBackupSummary();
 }
-
-/* ============================================================
-   備份（匯出）
-   ── 這是唯讀功能：只把 localStorage 讀出來做成一個檔案，不寫回任何東西。
-   ── 這一版刻意還沒有「匯入還原」（使用者選的），所以格式要先訂好，
-      日後補匯入時才讀得懂、而且不會掉資料：
-        ver    格式版本，跟 appVer（建置版本）分開，匯入靠它判斷怎麼讀
-        data   五個鍵全收，不做任何有損的轉換
-        note   半年後打開這個檔案的人要看得懂它是什麼、以及當時還不能還原
-   ============================================================ */
-const BACKUP_VER=1;
-/* 語音那個鍵存的是純字串（嗓音名稱），不是 JSON —— 混在一起 parse 會壞掉 */
-const BACKUP_KEYS=[
-  {k:LOG_KEY,    json:true,  label:'沖煮日誌'},
-  {k:SET_KEY,    json:true,  label:'上次設定與校準'},
-  {k:CUSTOM_KEY, json:true,  label:'自訂手法'},
-  {k:PREF_KEY,   json:true,  label:'偏好設定'},
-  {k:VOICE_KEY,  json:false, label:'語音嗓音'},
-];
-
-/* 收集備份內容。回傳 {payload, counts, skipped} 或 {error}。
-   讀不到 localStorage（無痕模式）與「有資料但解析失敗」是兩件事，分開回報。 */
-function collectBackup(){
-  const data={}, skipped=[];
-  for(const {k,json,label} of BACKUP_KEYS){
-    let raw;
-    try{ raw=localStorage.getItem(k); }
-    catch(e){ return {error:'這個瀏覽器不讓網站使用本機儲存（可能是無痕模式），沒有東西可以備份。'}; }
-    if(raw===null||raw==='')continue;
-    if(!json){ data[k]=raw; continue; }
-    try{ data[k]=JSON.parse(raw); }
-    catch(e){ skipped.push(label); }   // 壞掉的那個不收，但其餘照常匯出
-  }
-  const logs=data[LOG_KEY], customs=data[CUSTOM_KEY], set=data[SET_KEY];
-  const counts={
-    logs:    Array.isArray(logs)?logs.length:0,
-    customs: Array.isArray(customs)?customs.length:0,
-    calibrated: !!(set&&(set.grindAdj||set.tempAdj)),
-  };
-  /* 「值得備份」要看使用者真的累積了什麼，不是「有沒有任何鍵」——
-     App 一載入就會寫回設定與偏好，拿鍵存不存在來判斷等於永遠成立，
-     全新安裝也會匯出一個只有預設值的空殼檔。 */
-  const worth = counts.logs || counts.customs || counts.calibrated
-             || !!(set&&(set.grinder||set.roastDate||set.roasterScale));
-  if(!worth)return {error:skipped.length
-    ? `只找到 ${skipped.length} 筆壞掉的資料（${skipped.join('、')}），沒有可以備份的內容。`
-    : '目前還沒有值得備份的東西 —— 存一筆沖煮紀錄、或設定磨豆機刻度之後再回來。'};
-  return {skipped, counts, payload:{
-    app:'DRIP MATRIX', kind:'backup', ver:BACKUP_VER, appVer:APP_VER,
-    exportedAt:new Date().toISOString(),
-    note:'這是 DRIP MATRIX 的資料備份。匯出當下的 App 版本還沒有「匯入還原」功能，請先留著這個檔案。',
-    counts, skipped, data,
-  }};
-}
-
-/* 按鈕上方那行：讓人在按之前就知道備份裡會有什麼，不是按了才發現是空的 */
-function renderBackupSummary(){
-  const el=$('bkSummary'); if(!el)return;
-  const r=collectBackup();
-  if(r.error){ el.textContent=r.error; return; }
-  const c=r.counts, bits=[];
-  bits.push(`${c.logs} 筆沖煮日誌`);
-  if(c.customs)bits.push(`${c.customs} 個自訂手法`);
-  if(c.calibrated)bits.push('研磨／水溫校準');
-  el.innerHTML='目前可以備份：<b>'+bits.join(' · ')+'</b>'
-    +(r.skipped.length?`<br>⚠ 其中 ${r.skipped.length} 項資料已損壞讀不出來（${r.skipped.join('、')}），不會收進備份檔。`:'');
-}
-
-/* 退回用的下載路徑。share 不支援、或 share 失敗（非使用者取消）時走這裡。 */
-function downloadBlob(file,name){
-  const url=URL.createObjectURL(file), a=document.createElement('a');
-  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);   // 立刻 revoke 在部分瀏覽器會讓下載中斷
-}
-
-$('doExport').onclick=async()=>{
-  const r=collectBackup();
-  if(r.error){ toast(r.error); return; }   // 沒資料就不要產生空殼檔案
-  const d=new Date(), pad=n=>String(n).padStart(2,'0');
-  const name=`drip-matrix-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
-  const file=new File([JSON.stringify(r.payload,null,2)],name,{type:'application/json'});
-  const done=()=>toast(r.skipped.length
-    ? `已匯出，但跳過 ${r.skipped.length} 項損壞的資料（${r.skipped.join('、')}）`
-    : `已匯出 ${r.counts.logs} 筆日誌的備份`);
-  try{
-    /* iOS：share 不能同時帶 title —— 帶了它只會送出文字、把檔案丟掉（CLAUDE.md 第 6 節） */
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file]});
-      done(); return;
-    }
-  }catch(e){
-    if(e&&e.name==='AbortError')return;   // 使用者自己在分享面板按取消，不是錯誤
-    /* 其他失敗就往下走下載，不要停在這裡 */
-  }
-  try{ downloadBlob(file,name); done(); }
-  catch(e){ toast('匯出失敗：這個瀏覽器不讓網頁存檔案。請改用 Safari 或 Chrome 開啟。'); }
-};
 
 /* 事件委派：重現 / 改名 / 刪除 */
 document.addEventListener('click',e=>{
