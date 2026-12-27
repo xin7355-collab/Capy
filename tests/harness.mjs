@@ -159,7 +159,10 @@ export function loadApp({ storage = {}, expose = [], reducedMotion = false, cloc
     speechSynthesis: { speak: u => spoken.push(u.text), cancel() {}, getVoices: () => [{ name: '美嘉', lang: 'zh-TW' }], addEventListener() {} },
     SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } },
     AudioContext: class { constructor() { this.currentTime = 0; this.destination = {}; } createOscillator() { return new Osc(); } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect(n) { return n; } }; } },
-    location: { reload() {} }, history: { replaceState() {}, pushState() {}, back() {} },
+    location: { reload() {} },
+    /* 真的會返回的瀏覽紀錄：返回跟瀏覽器一樣是非同步的，要推進時鐘才會收到 popstate */
+    history: { list: [null], i: 0, replaceState(s) { this.list[this.i] = s; }, pushState(s) { this.list.length = this.i + 1; this.list.push(s); this.i++; },
+      back() { if (this.i) { const state = this.list[--this.i]; clock.setTimeout(() => (winL.popstate || []).forEach(f => f({ type: 'popstate', state })), 0); } } },
     fetch: () => Promise.reject(new Error('offline')), confirm: m => { confirms.push(m); return ctx.confirmAnswer; }, prompt: () => null, confirmAnswer,
     addEventListener: (t, fn) => (winL[t] = winL[t] || []).push(fn), scrollTo() {}, innerWidth: 402, innerHeight: 812, devicePixelRatio: 3,
     getComputedStyle: () => ({ fontSize: '16px' }),

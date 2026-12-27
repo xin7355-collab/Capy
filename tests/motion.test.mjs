@@ -204,7 +204,7 @@ test('自訂手法的文字規則', () => {
 test('壞掉的動作設定：類型不認得就整份作廢，單一數字壞掉只換那一個', () => {
   for (const bad of [null, undefined, 0, 'x', [], {}, { version: 2 }, { version: 2, type: 'nope' }, { version: 2, type: 'constructor' }, { version: 2, type: '__proto__' }, { version: 3, type: 'drip' }, { type: 'drip' }])
     assert.equal(T.normMotion(bad), null, JSON.stringify(bad));
-  const m = T.normMotion({ version: 2, type: 'spiral_out', geometry: { endRadius: '85', startRadius: NaN, direction: 'sideways' }, speed: { rotationPeriod: 7, easing: 'bounce' }, pouring: null, rhythm: 'x', after: { type: 'explode', turns: 1e9 } });
-  assert.deepEqual(JSON.parse(JSON.stringify(m)), { version: 2, type: 'spiral_out', geometry: { startRadius: 0, endRadius: 85, direction: 'clockwise' }, speed: { rotationPeriod: 7, movementSpeed: 1, easing: 'linear' }, pouring: { flowProfile: 'steady', height: 'low' }, rhythm: { pauseMs: 0, cycles: 0 }, after: { type: 'wait', turns: 10 } });
-  for (const type of Object.keys(T.MODELS)) assert.deepEqual(T.normMotion(T.motion(type)), T.motion(type), type + ' 正常的設定不該被改動');
+  const m = T.normMotion({ version: 2, type: 'spiral_out', geometry: { endRadius: '85', startRadius: NaN, direction: 'sideways' }, speed: { rotationPeriod: 7, easing: 'bounce' }, pouring: null, rhythm: 'x', after: { type: 'explode', turns: 1e9 }, src: { path: '●', speed: 'x' } });
+  assert.deepEqual(JSON.parse(JSON.stringify(m)), { version: 2, type: 'spiral_out', geometry: { startRadius: 0, endRadius: 85, direction: 'clockwise' }, speed: { rotationPeriod: 7, movementSpeed: 1, easing: 'linear' }, pouring: { flowProfile: 'steady', height: 'low' }, rhythm: { pauseMs: 0, cycles: 0 }, after: { type: 'wait', turns: 10 }, src: { path: '●', speed: '✎', height: '✎', after: '✎' } });
+  for (const type of Object.keys(T.MODELS)) { const { src, ...rest } = T.normMotion(T.motion(type)); assert.equal(JSON.stringify(rest), JSON.stringify(T.motion(type)), type + ' 正常的設定不該被改動'); }
 });

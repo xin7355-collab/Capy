@@ -120,6 +120,83 @@ for (const [w, h, min, pad] of [[320, 568, 133], [375, 667, 221], [390, 844, 324
   check('舊的自訂手法照常沖', await page.textContent('#actText') === '悶蒸' && await page.getAttribute('#stage', 'data-kind') === 'spin'); check('設定頁沒有任何錯誤訊息', !errs.length, errs[0] || ''); await ctx.close();
 }
 
+/* ---- 動作面板的版面：每一種動作、每一個欄位都翻出來量 ---- */
+for (const [w, h] of [[320, 568], [375, 667], [390, 844], [402, 812]]) {
+  const { ctx, page, errs, pick, shot } = await open({ w, h }); await pick({ master: 'hoffmann' }); await page.click('#goBrew');
+  const r = await page.evaluate(() => {
+    const o = { n: 0, wide: [], clip: [], low: [], see: [] }, pen = document.createElement('canvas').getContext('2d'), box = $('motionSheet');
+    $('pvDemo').open = true; $('moAdvBox').open = true;
+    if (document.documentElement.scrollWidth > innerWidth) o.wide.push('流程頁');
+    P.steps.forEach((s, i) => {
+      editStep(i);
+      for (const type of Object.keys(MODELS).filter(k => fitsStep({ type: k }, ed.T))) for (const flow of ed.T ? ['steady', 'pulse'] : ['steady']) {
+        edSet('type', type); if (flow !== 'steady') edSet('flow', flow); if (ed.T) edSet('aft', 'swirl'); o.n++; const who = `${MODELS[type].name}／${flow}`;
+        if (box.scrollWidth > box.clientWidth) o.wide.push(who);
+        if (getComputedStyle(box).backgroundColor !== getComputedStyle(document.body).backgroundColor && !/^rgb\(/.test(getComputedStyle(box).backgroundColor)) o.see.push(who);
+        box.querySelectorAll('select').forEach(e => {
+          const c = getComputedStyle(e), room = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+          if (e.getBoundingClientRect().height < 40) o.low.push(e.dataset.f || e.id);
+          for (const p of e.options) if (pen.measureText(p.text).width > room + 1) o.clip.push(`${p.text}（${Math.round(pen.measureText(p.text).width)}/${Math.round(room)}）`);
+        });
+      }
+      hideMotion();
+    });
+    return o;
+  });
+  check(`${w}×${h} 動作面板：不超出左右、選項沒被截、按得到、不透出底下的字`, !r.wide.length && !r.clip.length && !r.low.length && !r.see.length && !errs.length, [`${r.n} 種組合`, ...new Set([...r.wide, ...r.clip, ...r.low, ...r.see]), ...errs].slice(0, 5).join('；'));
+  await page.evaluate(() => { showView('preview'); $('pvDemo').open = false; }); await shot(`preview-${w}x${h}`); await ctx.close();
+}
+
+/* ---- 真的動手改一段：選單、儲存、左滑、重新整理、沖煮 ---- */
+{
+  const { ctx, page, errs, pick, start, shot } = await open({ clock: true }), row = i => page.textContent(`#pvSteps [data-i="${i}"] .mv`), gone = () => until(page, () => !ed);
+  await pick({ master: 'threepour' }); const recipe = () => page.evaluate(() => JSON.stringify([P.steps, P.temp, P.total, P.plan])), was = await recipe();
+  await page.click('#goBrew'); await page.click('#pvSteps [data-i="2"]'); check('點流程表的一段，打開那一段的面板', await page.isVisible('#motionSheet') && await page.textContent('#moTitle') === '第一刀，由內向外螺旋');
+  await page.selectOption('#moMain [data-f="type"]', 'circle_large'); await page.focus('#moMain [data-f="sec"]'); await page.selectOption('#moMain [data-f="sec"]', '8');
+  check('換一個選項，焦點還留在原本那一格', await page.evaluate(() => document.activeElement.dataset.f) === 'sec'); await page.clock.runFor(900); await shot('panel');
+  await page.click('#moSave'); await gone();
+  check('存好回到流程表，那一段換成新的動作', /大圈.*約 8 秒\/圈.*你設定的/.test(await row(2)) && await page.evaluate(() => curView) === 'preview', await row(2));
+  check('焦點回到剛才那一段', await page.evaluate(() => document.activeElement.dataset.i) === '2');
+  check('配方一個數字都沒變', was === await recipe());
+  await page.click('#pvSteps [data-i="4"]'); await page.selectOption('#moMain [data-f="type"]', 'drip'); await page.goBack(); await gone();
+  check('從左緣滑回來：只收掉面板，沒存的不會偷偷存', await page.evaluate(() => curView) === 'preview' && /^小圈/.test(await row(4)) && /沒有儲存/.test(await page.textContent('#toast')));
+  await page.reload(); await page.clock.runFor(100); await start({ master: 'threepour' }); await page.clock.runFor(46_000);
+  check('重新整理後還在，沖煮時照改過的繞', /繞大圈/.test(await page.textContent('#circText')) && /約 8 秒/.test(await page.textContent('#actMeta')), await page.textContent('#circText')); await shot('brew-own');
+
+  /* 沖完存進日誌，再把那一段恢復；重現那一杯要先問 */
+  await page.clock.runFor(150_000); await page.click('#verdictRow [data-v="good"]'); await page.click('#stars [data-v="4"]'); await page.click('#saveLog'); await page.clock.runFor(500);
+  await page.click('#goBrew'); await page.click('#pvSteps [data-i="2"]'); await page.selectOption('#moMore', 'reset'); await gone(); check('恢復這一段，回到自動配對', /出去再回來.*配方寫明/.test(await row(2)), await row(2));
+  const asked = []; let answer = false; page.on('dialog', d => { asked.push(d.message()); answer ? d.accept() : d.dismiss(); });
+  const recall = async yes => { answer = yes; await page.evaluate(() => { showView('settings'); document.querySelectorAll('#settingsPage details').forEach(d => { d.open = true; }); }); await page.click('#settingsPage .recall[data-i="0"]'); return page.evaluate(() => P.motions[2].m.type); };
+  check('重現日誌：先問，按取消就不動', await recall(false) === 'spiral_inout' && asked.length === 1 && /動作設定跟現在不同/.test(asked[0])); check('重現日誌：同意才換回當時的動作', await recall(true) === 'circle_large' && asked.length === 2);
+  check('改動作的整個過程沒有任何錯誤訊息', !errs.length, errs[0] || ''); await ctx.close();
+}
+
+/* ---- 示範播放 ---- */
+{
+  const { ctx, page, errs, pick, shot } = await open({ clock: true }); await pick({ master: 'threepour' }); await page.click('#goBrew'); await page.click('#pvDemo summary'); await page.clock.runFor(200);
+  const tip = () => page.$eval('#demoStage .ms-tip', e => e.getAttribute('transform')), a = await tip(); await page.clock.runFor(1500); check('展開示範就開始播', a !== await tip()); await shot('demo');
+  const names = new Set(); for (let i = 0; i < 80 && await page.evaluate(() => demo.on); i++) { await page.clock.runFor(1000); names.add((await page.textContent('#demoName')).slice(0, 3)); }
+  check('示範六段都演完就停，不計時、不出聲、不寫日誌', names.size === 6 && await page.evaluate(() => !animRaf && !running && elapsed() === 0 && !window.__said.length && !loadLogs().length), [...names].join(' '));
+  await page.click('#demoPlay'); await page.clock.runFor(500); await page.click('#pvStart'); check('示範到一半按開始沖煮，示範就停', await page.evaluate(() => !demo.on && curView === 'brew')); check('示範沒有任何錯誤訊息', !errs.length, errs[0] || ''); await ctx.close();
+}
+
+/* ---- 設定頁的兩個下拉、自訂手法編輯器裡的動作 ---- */
+{
+  const { ctx, page, errs, start, shot } = await open({ clock: true }); await page.click('#goSettings'); await page.selectOption('#moPace', 'slow'); await page.selectOption('#moAnim', 'still'); await shot('settings-motion');
+  await page.reload(); await page.clock.runFor(100); await start({ master: 'threepour' }); await page.clock.runFor(2000);
+  check('設定「靜止」「慢一點」：重開還記得，沖煮時沒有動畫迴圈', await page.evaluate(() => !animRaf) && await page.getAttribute('#stage', 'data-still') === '1' && /約 4.5 秒/.test(await page.textContent('#actMeta')), await page.textContent('#actMeta'));
+  await page.evaluate(() => { showView('settings'); }); await page.selectOption('#moAnim', 'full'); await page.selectOption('#moPace', 'std'); await page.click('summary:has-text("我的手法")'); await page.click('#cloneCustom'); await page.click('#stepRows .step-row:nth-child(3) .s-mo');
+  await page.selectOption('#moMain [data-f="type"]', 'circle_fixed'); await page.click('#moSave'); await until(page, () => !ed); check('自訂手法編輯器：改完回到同一列', await page.textContent('#stepRows .step-row:nth-child(3) .s-mo') === '動作：固定半徑 ▸' && await page.evaluate(() => curView) === 'settings'); await shot('custom-editor');
+  await page.click('#saveCustom'); check('存成新手法並套用', await page.evaluate(() => /^c:/.test(S.master) && P.motions[2].m.type === 'circle_fixed' && P.motions[4].m.type === 'circle_small')); check('設定與編輯器沒有任何錯誤訊息', !errs.length, errs[0] || ''); await ctx.close();
+}
+
+/* ---- 儲存的動作壞掉 ---- */
+{
+  const { ctx, page, errs, pick } = await open({ store: { dripmatrix_motion_v2: '{"version":2,"masters":{"threepour":{"第一刀":{"version":2,"type":"沒這種"}}}}' } }); await pick({ master: 'threepour' }); await page.click('#goBrew');
+  check('動作資料壞掉：照樣能沖，並講是第幾段', /第 3 段/.test(await page.textContent('#pvMoNote')) && await page.isVisible('#pvMoNote') && !errs.length, await page.textContent('#pvMoNote')); await ctx.close();
+}
+
 /* ---- 系統開了「減少動態效果」 ---- */
 {
   const { ctx, page, errs, start, tip } = await open({ clock: true, reducedMotion: 'reduce' }); await start({ master: 'lance' }); await page.clock.runFor(2000);

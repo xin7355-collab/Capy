@@ -151,7 +151,11 @@ input[type=range]{width:100%;accent-color:var(--copper);height:26px}
 /* 水倒完就不該再看到圓點，它代表的是水柱落在哪裡 */
 .mstage[data-kind=soak] .ms-tip,.mstage[data-kind=hold] .ms-tip,.mstage[data-kind=fill] .ms-tip,.mstage[data-kind=swirl] .ms-tip,.mstage[data-kind=done] .ms-tip,.mstage[data-still="1"] .ms-tip{display:none}
 .mstage[data-kind=wait] .ms-halo,.mstage[data-kind=drip] .ms-halo{display:none}
+.ms-mid{stroke:currentColor;stroke-width:1;stroke-dasharray:1 7;stroke-linecap:round;opacity:.45}   /* 中央區：半徑一半以內 */
+.pacer .ms-mid{display:none}                      /* 導航頁那裡是大數字，這一圈會從字中間穿過去 */
 .pacer .mstage{position:absolute;inset:0;width:100%;height:100%}
+.mstage.solo{width:min(230px,60vw);margin:8px auto 4px}
+.solo .ms-path{opacity:.4}.solo .ms-dot{opacity:.9}   /* 上面沒有字，可以畫清楚一點 */
 
 .pacer .center{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 16%;text-align:center;
   text-shadow:0 0 1px var(--bg),0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg)}   /* 圓點會從字底下經過，描一圈底色才不會糊在一起 */
@@ -178,6 +182,16 @@ input[type=range]{width:100%;accent-color:var(--copper);height:26px}
 .pvstep .fl{font-family:var(--mono);font-size:.74rem;font-weight:700;color:var(--crema)}
 .pvstep .tp{font-size:.7rem;color:var(--muted);margin-top:5px;line-height:1.55}
 .pvstep:not(.pour){opacity:.6}
+/* 整列都可以點：手指按得準，也不必每一段再多一顆「編輯」 */
+#pvSteps .pvstep{position:relative;padding-right:16px;cursor:pointer}
+#pvSteps .pvstep::after{content:"›";position:absolute;right:2px;top:10px;color:var(--muted);font-size:1rem}
+.pvstep .mv{display:flex;justify-content:space-between;gap:8px;font-size:.7rem;color:var(--text);margin-top:4px}
+.pvstep .mv i{font-style:normal;color:var(--muted);flex-shrink:0}
+.demo-name{text-align:center;font-size:.85rem;font-weight:700}
+.mo-hint{font-size:.78rem;line-height:1.5;color:var(--water);font-weight:600;text-align:center;min-height:3em;margin-top:4px}
+.mo-meta{font-size:.68rem;color:var(--muted);text-align:center;min-height:1.5em}
+.demo-ctl{display:flex;justify-content:center;gap:10px;margin-top:8px}
+.demo-ctl button{min-height:40px;min-width:52px}
 .pvsum{display:flex;justify-content:space-between;align-items:baseline;background:var(--panel2);border:1px solid var(--line);
   border-radius:12px;padding:10px 14px;margin-top:12px;font-size:.74rem;color:var(--muted)}
 .pvsum b{font-family:var(--mono);font-size:1rem;color:var(--text);font-weight:800}
@@ -219,7 +233,8 @@ input[type=range]{width:100%;accent-color:var(--copper);height:26px}
    手法名稱與語音鈕剛好落在裡面，只能往下讓開。那台手機的安全區變數是 0，所以不能靠 env() 算。
    讓出的高度從碼錶的行高省回來，圓環不會因此變小。 */
 @supports (-webkit-touch-callout:none){
-  @media (display-mode:standalone){.btop{padding-top:calc(30px + env(safe-area-inset-top))}}
+  @media (display-mode:standalone){.btop{padding-top:calc(30px + env(safe-area-inset-top))}
+    .wrap~.fsheet{padding-top:calc(34px + env(safe-area-inset-top))}}
 }
 
 .btime{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;flex-shrink:0}
@@ -281,9 +296,13 @@ input[type=range]{width:100%;accent-color:var(--copper);height:26px}
 
 /* 完成後的評鑑表：導航頁不捲，所以完成畫面改成覆蓋整頁的獨立面板 */
 .fsheet{position:fixed;inset:0;z-index:60;background:rgba(18,13,10,.95);display:none;
-  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .fsheet.show{display:block}
+#motionSheet{background:var(--bg)}                 /* 底下是密密麻麻的流程表，半透明會跟面板的字疊在一起 */
+#moAdv{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#moAdv select{font-size:.86rem;padding-left:10px;padding-right:26px;background-position:right 8px center}
+@media (max-width:374px){#moAdv{grid-template-columns:1fr}}
 .fsin{max-width:520px;margin:0 auto}
 .target{background:rgba(216,155,90,.08);border:1px solid rgba(216,155,90,.32);border-radius:13px;padding:12px 14px;margin:12px 0;text-align:left}
 .target .tl{font-size:.64rem;color:var(--crema);font-weight:700;letter-spacing:.12em}
@@ -326,6 +345,7 @@ input[type=text]{width:100%;background:var(--panel2);color:var(--text);border:1p
 .step-row input[type=text],.step-row input[type=number]{padding:9px 8px;font-size:.82rem;border-radius:9px}
 .step-row input[type=number]{text-align:center;padding-left:2px;padding-right:2px}
 .step-row .chk{width:100%;height:34px;accent-color:var(--crema)}
+.step-row .s-mo{grid-column:1/-1;text-align:left;background:none;border:none;color:var(--water);font-size:.74rem;min-height:38px;padding:0 2px 6px;cursor:pointer}
 .step-row .rm{background:none;border:none;color:var(--hot);font-size:1.05rem;cursor:pointer;padding:0}
 .custom-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:7px}
 .custom-item .cn{font-weight:700;font-size:.85rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -363,6 +383,7 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
 .setrow+.setrow{border-top:1px solid var(--line)}
 .setrow .sl{font-size:.85rem;font-weight:700}
 .setrow .sd{font-size:.68rem;color:var(--muted);margin-top:2px;line-height:1.5}
+.setrow select{width:auto;flex-shrink:0;font-size:.82rem;padding-top:9px;padding-bottom:9px}
 .setrow .tgl{min-width:54px;min-height:40px;font-size:1.05rem;flex-shrink:0}
 /* 空的資訊框不要留下一個空殼 */
 .reco:empty{display:none}
@@ -658,6 +679,14 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
       <div><div class="sl">螢幕恆亮</div><div class="sd">沖煮期間不讓螢幕自動熄掉。</div></div>
       <button class="tgl" id="tglWake" aria-label="螢幕恆亮">🔆</button>
     </div>
+    <div class="setrow">
+      <div><div class="sl">繞圈動畫</div><div class="sd">省電：每秒 15 格、沒有拖尾。靜止：只給路徑圖。</div></div>
+      <select id="moAnim" aria-label="繞圈動畫"><option value="full">完整</option><option value="eco">省電</option><option value="still">靜止</option></select>
+    </div>
+    <div class="setrow">
+      <div><div class="sl">圓點快慢</div><div class="sd">一圈幾秒沒有可靠來源，都是示意。你自己設過秒數的段落不受影響。</div></div>
+      <select id="moPace" aria-label="圓點快慢"><option value="slow">慢一點</option><option value="std">標準</option><option value="fast">快一點</option></select>
+    </div>
     <div class="hint">語音的開關留在導航頁右上角 —— 沖到一半要靜音時，才不必退出整頁。</div>
   </div>
 
@@ -676,6 +705,7 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
       <div class="kb-h">繞圈怎麼繞（完整動作）</div>
       <ul class="kb">
         <li><b>一圈的完整路徑是「出去再回來」</b>：從正中心起繞，一圈比一圈大，繞到最外圈後<b>不要停在外圈</b> —— 用同樣的速度一圈比一圈小地收回中心，然後再出去。只繞出去不收回來，中心會越來越少吃到水。</li>
+        <li><b>導航頁的圓點怎麼看</b>：圓點＝水柱落在哪裡，越大代表流速越快，外圈離圓點越遠代表水柱越高；虛線圈是粉床外緣，淡色塊是大約會碰到水的範圍；藍色圓圈是水位，水倒完就會往下縮。<b>這些都是示意，不是量測</b>——App 看不到你的濾杯，也量不出萃取率。哪一段想改成自己的繞法，到「進入大師導航模式」後的流程表點那一段。</li>
         <li><b>外圈的界線：沿杯壁（約 1 公分）折返</b>。水柱一旦碰到濾紙，水會沿著紙壁流下去、整個繞過粉層（通道效應），那一口就是稀的。沒有尺可以量，<b>看著粉面泡泡的外圍繞</b>就差不多是這個距離。</li>
         <li><b>小圈到底多小</b>：有人說「50 元硬幣大小」，也有人說「1 元硬幣大小」，都是指中心那一小塊。縮小範圍的目的是推開中央那塊最厚的粉，同時避免大水流沖刷邊緣細粉而帶出苦澀。</li>
         <li><b>「要繞幾圈」沒有標準答案</b>：找不到任何來源給得出圈數，各家配方也都不寫。唯一出現過的量化是悶蒸時的「中間繞 3 秒再往外繞回中間」與「外面繞兩圈回中間」。真正能控制的是<b>繞多大</b>與<b>繞多慢</b>，圈數只是它們的結果。</li>
@@ -899,9 +929,27 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
     <div class="hint" style="margin-top:8px">用意是<b>留香</b>：高溫會在第一時間把較輕的香氣帶走，先用常溫水把粉潤開，可以把那些香氣留在杯子裡。這是使用者自己在試的手法，目前沒有外部來源佐證。</div>
   </div>
 
+  <!-- 示範動畫預設收合：想看的人才展開，流程表不會因此被推到很下面 -->
+  <div class="card">
+    <details id="pvDemo">
+      <summary style="font-size:.95rem;color:var(--text);font-weight:700">示範動畫：整杯怎麼繞</summary>
+      <svg class="mstage solo" id="demoStage" viewBox="-104 -104 208 208" role="img"></svg>
+      <div class="demo-name" id="demoName"></div>
+      <div class="mo-hint" id="demoHint"></div>
+      <div class="mo-meta" id="demoMeta"></div>
+      <div class="demo-ctl">
+        <button class="btn-mini" id="demoPrev" aria-label="上一段">‹</button>
+        <button class="btn-mini recall" id="demoPlay">▶ 播放</button>
+        <button class="btn-mini" id="demoNext" aria-label="下一段">›</button>
+      </div>
+      <div class="hint" style="margin-top:8px">注水用真實速度各播幾秒，等待段快轉。只是示範：不會開始計時，也不會寫進日誌。</div>
+    </details>
+  </div>
+
   <div class="card">
     <h2 style="margin-bottom:2px"><span class="no">⟐</span>完整沖煮流程</h2>
-    <div class="hint" style="margin-bottom:4px">灰色的是等待段，不用注水。</div>
+    <div class="hint" style="margin-bottom:4px">灰色的是等待段，不用注水。<b>點任何一段可以看示範、改動作</b>；一圈幾秒是示意值，不是配方。</div>
+    <div class="hint hide" id="pvMoNote"></div>
     <div id="pvSteps"></div>
   </div>
 
@@ -941,7 +989,7 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
         <div class="live" id="liveG">0<small> g</small></div>
         <div class="goal" id="stepGoal">本段目標 -- g</div>
         <!-- 流速沿用原本的 id：loop() 第一次換段就會寫它，id 打錯會讓整個 loop 拋例外 -->
-        <div class="flow"><span class="fl">流速</span><span class="fv" id="flowText">--</span></div>
+        <div class="flow"><span class="fl" id="flowLbl">流速</span><span class="fv" id="flowText">--</span></div>
       </div>
     </div>
   </div>
@@ -961,6 +1009,25 @@ details summary::before{content:"▸ "}details[open] summary::before{content:"�
   <div class="ctrl">
     <button class="btn-round" id="resetBtn">歸零</button>
     <button class="btn-play" id="playBtn">開始</button>
+  </div>
+</div>
+
+<!-- ============ 一段動作的預覽與編輯（預覽頁的流程表、自訂手法編輯器共用） ============ -->
+<div class="fsheet" id="motionSheet" role="dialog" aria-modal="true" aria-labelledby="moTitle">
+  <div class="fsin">
+    <div class="topbar" style="margin-top:0">
+      <button class="link" id="moBack">← 返回</button>
+      <div style="font-size:.72rem;color:var(--muted)" id="moSub"></div>
+    </div>
+    <div style="font-weight:800;font-size:1.05rem;text-align:center;margin-top:4px" id="moTitle"></div>
+    <svg class="mstage solo" id="moStage" viewBox="-104 -104 208 208" role="img"></svg>
+    <div class="mo-hint" id="moHint"></div>
+    <div class="mo-meta" id="moInfo"></div>
+    <div id="moMain"></div>
+    <details id="moAdvBox" style="margin-top:12px"><summary>進階：範圍、方向、水柱、注完之後</summary><div id="moAdv"></div></details>
+    <div class="hint" id="moSrc" style="margin-top:12px"></div>
+    <button class="btn-main" id="moSave" style="margin-top:14px">儲存這段動作</button>
+    <select id="moMore" aria-label="更多動作" style="margin-top:12px"></select>
   </div>
 </div>
 
@@ -1831,11 +1898,12 @@ function motion(type,o={}){
     after:{type:o.after||'wait',turns:type==='swirl'?0:(o.turns||0)}};
 }
 /* 讀進來的動作一律先過這關。類型不認得就整份作廢、退回自動配對；
-   類型對但某個數字壞掉（字串、NaN、無限大）只換掉那個數字，不連累其他設定。 */
+   類型對但某個數字壞掉（字串、NaN、無限大）只換掉那個數字，不連累其他設定。
+   src 記每一項是誰決定的（●○△✎）：複製成自訂手法之後，系統預設的還是系統預設，不會變成「你設定的」。 */
 function normMotion(raw){
   if(!raw||typeof raw!=='object'||raw.version!==2||!Object.keys(MODELS).includes(raw.type))return null;
   const d=motion(raw.type), sec=k=>(raw[k]&&typeof raw[k]==='object')?raw[k]:{};
-  const g=sec('geometry'), sp=sec('speed'), po=sec('pouring'), rh=sec('rhythm'), af=sec('after');
+  const g=sec('geometry'), sp=sec('speed'), po=sec('pouring'), rh=sec('rhythm'), af=sec('after'), who=sec('src');
   const num=(v,lo,hi,dv)=>typeof v==='number'&&isFinite(v)?clamp(v,lo,hi):dv;
   const one=(v,list)=>list.includes(v)?v:list[0];
   const spin=MODELS[raw.type].spin;
@@ -1847,7 +1915,8 @@ function normMotion(raw){
            movementSpeed:num(sp.movementSpeed,.25,4,1),easing:one(sp.easing,Object.keys(EASE))},
     pouring:{flowProfile:one(po.flowProfile,Object.keys(FLOWF)),height:one(po.height,Object.keys(HEIGHTS))},
     rhythm:{pauseMs:num(rh.pauseMs,0,10000,d.rhythm.pauseMs),cycles:num(rh.cycles,0,20,d.rhythm.cycles)},
-    after:{type:one(af.type,['wait','immersion','swirl']),turns:num(af.turns,0,10,0)}};
+    after:{type:one(af.type,['wait','immersion','swirl']),turns:num(af.turns,0,10,0)},
+    src:Object.fromEntries(['path','speed','height','after'].map(k=>[k,one(who[k],['✎','●','○','△'])]))};
 }
 
 /* ---- 15 種內建手法的動作對照表 ----
@@ -2037,30 +2106,93 @@ function nozzle(m,p,e){
 /* 秤上一開始就有的水：第一段之前如果做過常溫水預浸，起點不是 0 */
 const baseAt=i=>i>0?P.steps[i-1].target:(P.preRoom?P.preRoom.g:0);
 
-/* 每次重算配方就把動作一併配好，導航、預覽、編輯都讀同一份結果。
-   優先序：手法裡存的 → 內建對照表 → 文字規則（猜不出來就用出去再回來）。 */
-function resolveMotions(){
-  const cus=(MX[S.master]||{}).custom, map=MMAP[S.master]||{};
-  P.motions=P.steps.map((s,i)=>{
-    const add=s.pour?s.target-baseAt(i):0, T=add>0?s.pourSec:0;   // 勾了注水但水量沒增加，等於沒有水可倒
-    const own=cus&&normMotion((cus.steps[i]||{}).motion);
-    const fits=own&&(T?!MODELS[own.type].idle:(MODELS[own.type].idle||own.type==='immersion'));
-    let m=own, src={path:'✎',speed:'✎',height:'✎',after:'✎'};
-    if(!fits){
-      const row=!cus&&map[stepKey(s.action)], [path,type,o={}]=row||guessMotion(s.action,!!T);
-      m=motion(type,{...o,sec:o.sec||3});
-      const said=row?'●':'○';
-      src={path,speed:o.sec?'○':'△',height:o.h?said:'△',after:o.after?said:'△'};
-    }
-    return {m,src,T,flow:T?add/T:0,p:pourPlan(m,T)};
+/* ---- 改過的動作存在哪裡 ----
+   內建手法：dripmatrix_motion_v2 ＝ {version:2, masters:{手法:{段落鍵:動作}}}。
+   自訂手法：跟著那套手法自己的段落走，刪掉手法時才不會留下孤兒。 */
+const MO_KEY='dripmatrix_motion_v2', MO_PREF='dripmatrix_motion_pref_v2';
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const PACE={slow:1.5,std:1,fast:.7}, moPref={anim:'full',pace:'std'};   // 動畫：完整／省電／靜止；圓點快慢：秒數乘上幾倍
+try{
+  const d=JSON.parse(localStorage.getItem(MO_PREF));
+  if(['full','eco','still'].includes(d.anim))moPref.anim=d.anim;
+  if(Object.keys(PACE).includes(d.pace))moPref.pace=d.pace;
+}catch(e){}
+
+function loadMotions(){
+  let raw=null; try{raw=localStorage.getItem(MO_KEY);}catch(e){}
+  if(raw===null)return {masters:{}};
+  try{const d=JSON.parse(raw);if(isObj(d)&&d.version===2&&isObj(d.masters))return d;}catch(e){}
+  return {masters:{},broken:true};
+}
+/* 某套手法改過的段落 {段落鍵: 動作}，還沒檢查過內容 */
+function rawMotions(id){
+  const cus=(MX[id]||{}).custom;
+  if(cus)return Object.fromEntries(cus.steps.map((s,i)=>[i,s.motion]).filter(x=>x[1]));
+  const r=loadMotions().masters[id];
+  return isObj(r)?r:{};
+}
+function writeMotions(id,map){
+  const cus=(MX[id]||{}).custom;
+  if(cus){
+    const cs=loadCustoms(), c=cs.find(x=>x.id===cus.id);
+    if(!c)return false;
+    c.steps.forEach((s,i)=>{if(map[i])s.motion=map[i];else delete s.motion;});
+    if(!writeCustoms(cs))return false;
+    refreshMasters();return true;
+  }
+  const {masters}=loadMotions();
+  if(Object.keys(map).length)masters[id]=map; else delete masters[id];
+  try{localStorage.setItem(MO_KEY,JSON.stringify({version:2,masters}));return true;}
+  catch(e){toast('儲存失敗：瀏覽器儲存空間受限');return false;}
+}
+/* 段落鍵用名稱，不用第幾段：三刀流 20g 是 6 段、30g 拆成 8 段，記段號會改到別段去。
+   同名的段落（4:6 法有四段「等待完全滴完」）從第二個起加 #2、#3；
+   拆成 1/2、2/2 的是同一刀，共用一個鍵，改一次兩半都跟著改。 */
+function stepKeys(steps){
+  const seen={};
+  return steps.map(s=>{
+    const k=stepKey(s.action), part=s.action.match(/(\d+)\/\d+/);
+    if(!part||part[1]==='1')seen[k]=(seen[k]||0)+1;
+    return seen[k]>1?k+'#'+seen[k]:k;
   });
+}
+/* 這種動作能不能放在這一段：注水段不能選「等待」，等待段不能選「繞圈」 */
+const fitsStep=(m,pouring)=>pouring?!MODELS[m.type].idle:!!MODELS[m.type].idle||m.type==='immersion';
+
+/* 「圓點快慢」只套在秒數不是你自己設的段落，而且存檔永遠存原本的秒數（base）：
+   換回標準時才回得去，複製成自訂手法之後也還會跟著設定走。
+   say 也是原本的秒數，藍字用它決定要不要說「慢慢繞」——
+   使用者把圓點整體調慢，不代表配方要求這一段慢繞。 */
+function dress(base){
+  const {src,speed}=base, sec=src.speed==='✎'?speed.rotationPeriod:+(speed.rotationPeriod*PACE[moPref.pace]).toFixed(1);
+  return {base,src,say:speed.rotationPeriod,m:{...base,speed:{...speed,rotationPeriod:sec}}};
+}
+/* 自動配對：內建對照表 → 文字規則（猜不出來就用出去再回來） */
+function autoMotion(row,action,pouring){
+  const [path,type,o={}]=row||guessMotion(action,pouring), said=row?'●':'○';
+  return dress({...motion(type,{...o,sec:o.sec||3}),
+    src:{path,speed:o.sec?'○':'△',height:o.h?said:'△',after:o.after?said:'△'}});
+}
+/* 每次重算配方就把動作一併配好，導航、預覽、編輯都讀同一份結果。
+   改過的優先；讀不出來的那幾段退回自動配對，並記下是第幾段，預覽頁會講。 */
+function resolveMotions(){
+  const cus=(MX[S.master]||{}).custom, map=cus?{}:MMAP[S.master]||{}, mine=rawMotions(S.master);
+  const keys=cus?P.steps.map((s,i)=>String(i)):stepKeys(P.steps), lost=[];
+  P.motions=P.steps.map((s,i)=>{
+    const key=keys[i], add=s.pour?s.target-baseAt(i):0, T=add>0?s.pourSec:0;   // 勾了注水但水量沒增加，等於沒有水可倒
+    const auto=autoMotion(map[stepKey(s.action)],s.action,!!T), own=normMotion(mine[key]);
+    if(mine[key]&&!own)lost.push(i+1);
+    const use=own&&fitsStep(own,T)?dress(own):auto;
+    return {...use,key,auto,own:use!==auto,T,flow:T?add/T:0,p:pourPlan(use.m,T)};
+  });
+  P.lostMotions=!cus&&loadMotions().broken?'all':lost;        // 第幾段讀不出來；all＝整份都讀不出來
   P.levels=waterLevels(P.steps,P.motions,P.total);
 }
 
 /* 水位是示意，不是量測。整條時間軸先排好關鍵點，跨段連續升降；
    以前每換一段就從滿水重播一次，看起來像又倒了一壺。 */
 const DRY=8, DRAIN_SEC=25;   // 滴完也留個小圈；沒寫要等到多乾的空檔，用「滿水大約 25 秒流完」的步調往下降
-function waterLevels(steps,motions,total){
+function waterLevels(steps,motions,total,L=0){
   const seg=[];
   steps.forEach((s,i)=>{
     const {m,T}=motions[i], soak=m.type==='immersion'||(T&&m.after.type==='immersion');
@@ -2070,7 +2202,7 @@ function waterLevels(steps,motions,total){
       seg.push({a:s.start+T,b:s.end,hold:soak||to>=100,to:to===null?null:Math.max(DRY,to),i});
     }
   });
-  const keys=[[0,0]]; let L=0;
+  const keys=[[0,L]];
   for(let k=0;k<seg.length;k++){
     const x=seg[k];
     if(x.up!==undefined)L=Math.max(L,x.up);
@@ -2098,12 +2230,13 @@ function levelAt(keys,t){
    注水：spin 繞圈、center 定點、drip 點滴、fill 注滿
    不注水：swirl 搖杯、wait 水位往下、soak 泡著、hold 靜止、done 整杯結束 */
 const POUR_KIND={center_pour:'center',drip:'drip',immersion:'fill'};
+const shakes=({m,T})=>m.type==='swirl'?m.rhythm.cycles:T&&m.after.type==='swirl'?m.after.turns:0;   // 這一段要搖幾圈
 function sceneAt(pl,t){
   const last=pl.steps.length-1; let i=pl.steps.findIndex(s=>t<s.end);
   if(i<0)return {i:last,mo:pl.motions[last],tau:0,kind:'done'};
   const mo=pl.motions[i], m=mo.m, tau=Math.max(0,t-pl.steps[i].start);
   if(tau<mo.T)return {i,mo,tau,kind:POUR_KIND[m.type]||'spin'};
-  const swirl=m.type==='swirl'?m.rhythm.cycles:(mo.T&&m.after.type==='swirl'?m.after.turns:0);
+  const swirl=shakes(mo);
   if(tau-mo.T<swirl*SWIRL_SEC)return {i,mo,tau,kind:'swirl',turns:swirl};
   if(m.type==='immersion'||(mo.T&&m.after.type==='immersion'))return {i,mo,tau,kind:'soak'};
   return {i,mo,tau,kind:m.type==='wait'&&m.geometry.endRadius>=100?'hold':'wait'};
@@ -2115,7 +2248,7 @@ function sceneAt(pl,t){
 const turnTxt=n=>n%1?`${Math.floor(n)} 到 ${Math.ceil(n)} 圈`:`${n} 圈`;
 const zoneTxt=r=>r>=78?'沿杯壁（約 1 公分）':Math.abs(r-R_TWO3)<4?'中央三分之二':Math.abs(r-R_HALF)<4?'中央一半':Math.abs(r-R_COIN)<4?'中央 50 元硬幣大小':`半徑 ${Math.round(r)}% 以內`;
 function motionHint(sc){
-  const {m,T,p,dry}=sc.mo, k=sc.kind, sec=m.speed.rotationPeriod;
+  const {m,T,p,dry,say:sec}=sc.mo, k=sc.kind;
   if(k==='swirl')return (T?'停手，':'')+`拿起濾杯水平輕搖 ${turnTxt(sc.turns)}${T?'':'，這段不注水'}。`;
   if(k==='wait'&&T)return dry?'停手，等它滴完。':'停手，讓水位往下降。';
   if(k==='wait'&&m.type==='swirl')return '放回去，等它滴完。';
@@ -2145,19 +2278,39 @@ function motionMeta(sc){
   return how?`${how} · ${h}`:sc.kind==='done'?'':'不注水';
 }
 
+const SRC_TXT={'●':'配方寫明','○':'依文字推導','△':'系統預設','✎':'你設定的'};
+const srcTag=src=>SRC_TXT[Object.values(src).includes('✎')?'✎':src.path];   // 只改了快慢也算你設定的，流程表上才看得出哪幾段動過
+const FLOW_NAME={steady:'穩定',ramp_up:'漸強',ramp_down:'漸弱',pulse:'脈衝'};
+/* 流程表裡的一行摘要：動作、一圈幾秒、大約幾圈（出水秒數 ÷ 每圈秒數） */
+function moveTxt({m,p,T}){
+  const out=[MODELS[m.type].name];
+  if(T&&MODELS[m.type].spin)out.push(`約 ${m.speed.rotationPeriod} 秒/圈`,`約 ${Math.max(1,Math.round(p.Te/p.per))} 圈`);
+  if(m.type==='swirl')out.push(turnTxt(m.rhythm.cycles));
+  if(T&&m.after.type!=='wait')out.push(m.after.type==='swirl'?`注完搖 ${turnTxt(m.after.turns)}`:'注完靜置');
+  return out.join(' · ');
+}
+/* 此刻的模擬流速（不是量測值，App 沒有連電子秤）。穩定注水時它永遠等於目標流速，
+   所以只有自己選了漸強、漸弱、脈衝才顯示 —— 多一個一樣的數字，只是多一個要看的東西。 */
+function simFlow({m,p,T,flow},tau){
+  if(!T||(m.pouring.flowProfile==='steady'&&p.n<2))return null;
+  const {e,off}=onTime(p,tau), u=clamp(e/p.Te,0,1);
+  return off?0:flow*T/p.Te*({ramp_up:.5+u,ramp_down:1.5-u}[m.pouring.flowProfile]||1);
+}
+
 /* ---- 畫面 ----
    元素一次建好就不再增減，每格只改圓點位置與拖尾；底圖換段時才重畫。
    每格重建 DOM 是手機掉格最常見的原因。座標原點就是粉床中心。 */
 const ringPath=r=>`M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}`;
 const COVER=14;        // 水柱打下去會往兩側散開多少（示意）
 function makeStage(svg){
-  svg.innerHTML='<circle class="ms-bed" r="100"/><path class="ms-cov"/><circle class="ms-water"/>'+
+  svg.innerHTML='<circle class="ms-bed" r="100"/><circle class="ms-mid" r="50"/><path class="ms-cov"/><circle class="ms-water"/>'+
     '<g class="ms-route"><path class="ms-path"/><path class="ms-arrow" d="M-6 -6L1 0L-6 6"/></g><path class="ms-trail"/>'+
     '<g class="ms-tip"><circle class="ms-halo"/><circle class="ms-dot"/></g>';
   const el={}, old={}, n1=v=>v.toFixed(1);
   ['cov','water','route','path','arrow','trail','tip','halo','dot'].forEach(k=>{el[k]=svg.querySelector('.ms-'+k);});
   const put=(k,a,v)=>{if(old[k+a]!==v){old[k+a]=v;el[k].setAttribute(a,v);}};   // 沒變就不寫，省掉無謂的重繪
   const at=(k,x,y)=>put(k,'transform',`translate(${n1(x)} ${n1(y)})`);
+  const size=flow=>clamp(4.5+flow*.9,5,11);          // 圓點大小＝流速
   let plan=null, key='', dotR=0;
 
   function drawBase(sc){
@@ -2168,7 +2321,7 @@ function makeStage(svg){
       put('path','d',ringPath(78));put('arrow','transform','translate(55.2 -55.2) rotate(45)');put('cov','d','');
       return;
     }
-    dotR=clamp(4.5+flow*.9,5,11);                      // 圓點大小＝流速
+    dotR=size(flow);
     const lift={low:2.5,medium:5.5,high:9}[m.pouring.height];   // 外圈離圓點多遠＝水柱多高
     put('dot','r',n1(k==='wait'?3.5:dotR));
     put('halo','r',n1(dotR+lift));put('halo','stroke-opacity','1');
@@ -2196,11 +2349,12 @@ function makeStage(svg){
     put('cov','d',eight?d:ringPath((out+hole)/2));put('cov','stroke-width',n1(eight?COVER*2:out-hole));
   }
 
-  function drawMoving(pl,sc,t,trail){
+  function drawMoving(pl,sc,t,trail,beat=sc.tau){
     const {m,p,T}=sc.mo, k=sc.kind, tau=sc.tau;
     if(k==='spin'){
       const {e,off}=onTime(p,tau), [x,y]=nozzle(m,p,e);
       at('tip',x,y);put('tip','opacity',off?'.35':'1');       // 脈衝停水的那幾秒，圓點變淡而且不動
+      const v=simFlow(sc.mo,tau); if(v)put('dot','r',n1(size(v)));                       // 漸強漸弱時圓點跟著變大變小
       if(trail){
         let d='';
         for(let i=0;i<13;i++){const [a,b]=nozzle(m,p,Math.max(0,e-i*.05));d+=(i?'L':'M')+n1(a)+' '+n1(b);}
@@ -2214,19 +2368,21 @@ function makeStage(svg){
       at('tip',0,0);put('halo','r',n1(dotR+v*48));put('halo','stroke-opacity',(1-v).toFixed(2));
       return;
     }
-    if(k==='drip'){const v=(tau%.9)/.9;at('tip',0,-78+78*v*v);put('tip','opacity',v>.9?n1((1-v)*10):'1');return;}
+    if(k==='drip'){const v=(beat%.9)/.9;at('tip',0,-78+78*v*v);put('tip','opacity',v>.9?n1((1-v)*10):'1');return;}
     if(k==='done')return;
     put('water','r',n1(levelAt(pl.levels,t)*.92));
-    if(k==='wait'){const v=(tau%1.3)/1.3;at('tip',0,14+70*v*v);put('tip','opacity',(1-v).toFixed(2));}
+    if(k==='wait'){const v=(beat%1.3)/1.3;at('tip',0,14+70*v*v);put('tip','opacity',(1-v).toFixed(2));}
   }
 
   return {
-    /* still：系統開了「減少動態效果」。只留路徑、箭頭與水位，換段或水倒完才更新一次 */
-    draw(pl,t,{still=false,trail=true}={}){
+    /* still：只留路徑、箭頭與水位，換段或水倒完才更新一次。
+       beat：示範時等待段是快轉的，水滴的節奏要另外給，不然會快得像在閃 */
+    draw(pl,t,{still=false,trail=true,beat}={}){
       const sc=sceneAt(pl,t), k=sc.i+sc.kind+still, fresh=pl!==plan||k!==key;
       if(fresh){plan=pl;key=k;drawBase(sc);svg.setAttribute('data-still',still?'1':'0');}
-      if(!still)drawMoving(pl,sc,t,trail);
+      if(!still)drawMoving(pl,sc,t,trail,beat);
       else if(fresh)drawMoving(pl,sc,sc.kind==='fill'?pl.steps[sc.i].start+sc.mo.T:t,false);
+      return sc;
     }
   };
 }
@@ -2234,23 +2390,31 @@ function makeStage(svg){
 /* 全 App 只有這一個動畫迴圈，換誰演就把上一個換掉。
    兩個同時跑，圓點會忽快忽慢，電池也多耗一倍。 */
 const REDUCE=matchMedia('(prefers-reduced-motion:reduce)');
+const stillMode=()=>REDUCE.matches||moPref.anim==='still';
+const stageOpt=()=>({still:stillMode(),trail:moPref.anim==='full'});
 let animRaf=0;
 function animStop(){cancelAnimationFrame(animRaf);animRaf=0;}
 function animPlay(draw){
   animStop();
-  if(REDUCE.matches){draw();return;}
-  const step=()=>{animRaf=requestAnimationFrame(step);draw();};
+  if(stillMode()){draw();return;}
+  const gap=moPref.anim==='eco'?1000/15-4:0; let last=-1e9;   // 減 4 毫秒：避免剛好差一點點，又多等一格
+  const step=()=>{
+    animRaf=requestAnimationFrame(step);
+    const now=performance.now();
+    if(now-last>=gap){last=now;draw();}
+  };
   step();
 }
 
 /* ---- 導航頁接線 ---- */
 const brewStage=makeStage($('stage'));
-const drawBrew=()=>brewStage.draw(P,elapsed(),{still:REDUCE.matches});
-REDUCE.addEventListener?.('change',()=>{if(running)animPlay(drawBrew);});
+const drawBrew=()=>brewStage.draw(P,elapsed(),stageOpt());
+REDUCE.addEventListener?.('change',()=>{demoReset();if(running)animPlay(drawBrew);else if(ed)animPlay(drawEd);});
 /* 背景時系統會停掉 rAF 但計時還在走；回來時立刻對時，不等下一次 0.25 秒的更新 */
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible')animStop();
+  if(document.visibilityState!=='visible'){animStop();demoPause();}
   else if(running){animPlay(drawBrew);loop();}
+  else if(ed)animPlay(drawEd);
 });
 
 /* 水倒完的那一刻在段落中間，不是換段 —— 只在換段時更新文字的話，
@@ -2262,7 +2426,11 @@ function syncHint(t){
   hintKey=k;
   $('circText').textContent=motionHint(sc);
   $('actMeta').textContent=motionMeta(sc);
-  $('flowText').textContent=sc.tau<sc.mo.T?P.steps[sc.i].flow:'—';
+}
+function syncFlow(t){
+  const sc=sceneAt(P,t), pouring=sc.tau<sc.mo.T, v=pouring?simFlow(sc.mo,sc.tau):null, f=sc.mo.m.pouring.flowProfile;
+  $('flowLbl').textContent=v===null?'流速':FLOW_NAME[f==='steady'?'pulse':f];
+  $('flowText').textContent=!pouring?'—':v===null?P.steps[sc.i].flow:v?`約 ${v.toFixed(1)} g/s`:'停';
 }
 /* 標題放不下就縮字，不用省略號：被吃掉的常常正是要照做的那個動作。
    縮到 12px 還放不下（自訂手法最長 40 字）才改成兩行小字，卡片高度不變。 */
@@ -2326,7 +2494,7 @@ function loop(){
     if(lead>=6&&P.steps[i+1].pour){announce('準備',i+1);beep(660,0.08);}
   }
   renderNext(i,t);
-  syncHint(t);
+  syncHint(t);syncFlow(t);
   if(!animRaf&&document.visibilityState==='visible')drawBrew();   // 暫停、歸零、靜止模式沒有動畫迴圈，由這裡補畫
 
   // 節拍器
@@ -2404,22 +2572,251 @@ function renderPreview(){
     </div>`).join('');
   }
   $('pvTotal').textContent=fmt(P.plan);
+  const lost=P.lostMotions;
+  $('pvMoNote').classList.toggle('hide',!lost.length);
+  $('pvMoNote').textContent=lost==='all'?'⚠ 改過的動作設定整份讀不出來，先全部用自動配對。要改的段落請重新設定一次。'
+    :`⚠ 第 ${lost.join('、')} 段改過的動作讀不出來，先用自動配對。點那一段重新設定就好。`;
+  demoReset();
   $('pvSteps').innerHTML=P.steps.map((s,i)=>{
-    const prev=baseAt(i), add=s.pour&&s.target>prev?s.target-prev:0;
-    return `<div class="pvstep ${add?'pour':''}">
+    const prev=baseAt(i), add=s.pour&&s.target>prev?s.target-prev:0, mo=P.motions[i];
+    return `<div class="pvstep ${add?'pour':''}" data-i="${i}" role="button" tabindex="0">
       <div class="no2">${i+1}</div>
       <div class="bd">
-        <div class="hd"><span class="tm">${fmt(s.start)}</span><span class="nm">${esc(stepShort(s.action))}</span></div>
+        <div class="hd"><span class="tm">${fmt(s.start)}–${fmt(s.end)}</span><span class="nm">${esc(stepShort(s.action))}</span></div>
         <div class="hd" style="margin-top:3px">
           ${add?`<span class="mt">注到 ${s.target}g（＋${add}g）</span>`
                :`<span class="tm">維持 ${Math.round(s.end-s.start)} 秒</span>`}
           ${s.flow&&s.flow!=='—'?`<span class="fl">${esc(s.flow)}</span>`:''}
         </div>
+        ${mo.T||mo.own||mo.m.type!=='wait'?`<div class="mv"><span>${moveTxt(mo)}</span><i>${srcTag(mo.src)}</i></div>`:''}
         ${s.tip?`<div class="tp">${esc(s.tip)}</div>`:''}
       </div>
     </div>`;
   }).join('');
 }
+
+/* ============================================================
+   示範播放：預覽頁從頭到尾看一遍手要怎麼動
+   用自己的時鐘，跟沖煮的計時器完全分開 —— 不會開始計時、不唸語音、不寫日誌。
+   ============================================================ */
+const DEMO_POUR=8, DEMO_REST=2.5;          // 每段注水用真實速度播幾秒；等待段快轉成幾秒
+const demoStage=makeStage($('demoStage'));
+const demo={at:0,t0:0,on:false,clips:[],len:0,key:''};
+const demoClip=()=>demo.clips.find(c=>demo.at<c.u+c.d)||demo.clips[demo.clips.length-1];
+
+/* 把整杯剪成一小段一小段：示範時間 u 起的 d 秒，對應沖煮時間的 a 到 b */
+function demoReset(){
+  demoPause();
+  Object.assign(demo,{at:0,clips:[],len:0,key:''});
+  const cut=(i,a,b,d)=>{if(b>a){demo.clips.push({i,a,b,d,u:demo.len});demo.len+=d;}};
+  P.steps.forEach((s,i)=>{
+    const mo=P.motions[i], end=s.start+mo.T, play=Math.min(mo.T,DEMO_POUR), sh=Math.min(s.end,end+shakes(mo)*SWIRL_SEC);
+    cut(i,s.start,s.start+play,play);
+    cut(i,end,sh,sh-end);
+    cut(i,sh,s.end,Math.min(DEMO_REST,s.end-sh));
+  });
+  demoPause();
+  $('demoPlay').classList.toggle('hide',stillMode());      // 靜止模式沒有東西可播，用左右鍵逐段看圖
+  if($('pvDemo').open)demoDraw();
+}
+function demoDraw(){
+  if(demo.on)demo.at=(Date.now()-demo.t0)/1000;
+  const c=demoClip(), sc=demoStage.draw(P,c.a+(c.b-c.a)*clamp((demo.at-c.u)/c.d,0,.999),{...stageOpt(),beat:demo.at}), k=sc.i+sc.kind;
+  if(k!==demo.key){
+    demo.key=k;
+    const say=motionHint(sc)||'不注水';
+    $('demoName').textContent=`${sc.i+1}／${P.steps.length}　${stepShort(P.steps[sc.i].action)}`;
+    $('demoHint').textContent=say;$('demoMeta').textContent=motionMeta(sc);
+    $('demoStage').setAttribute('aria-label',say);
+  }
+  if(demo.on&&demo.at>=demo.len)demoPause();
+}
+function demoPause(){
+  if(demo.on){demo.at=Math.min(demo.len,(Date.now()-demo.t0)/1000);demo.on=false;animStop();}
+  $('demoPlay').textContent=demo.len&&demo.at>=demo.len?'↻ 重播':demo.at?'▶ 繼續':'▶ 播放';
+}
+function demoPlay(){
+  if(demo.at>=demo.len)demo.at=0;
+  demo.t0=Date.now()-demo.at*1000;demo.on=true;
+  $('demoPlay').textContent='❚❚ 暫停';
+  animPlay(demoDraw);
+}
+/* 跳到上一段或下一段的開頭；播放中就從那裡接著播 */
+function demoGo(dir){
+  const c=demo.clips.find(x=>x.i===demoClip().i+dir);
+  if(!c)return;
+  demo.at=c.u;demo.t0=Date.now()-demo.at*1000;
+  if(!demo.on){demoDraw();demoPause();}
+}
+$('demoPlay').onclick=()=>demo.on?demoPause():demoPlay();
+$('demoPrev').onclick=()=>demoGo(-1);
+$('demoNext').onclick=()=>demoGo(1);
+$('pvDemo').addEventListener('toggle',()=>{
+  if(!$('pvDemo').open)demoPause();
+  else if(stillMode())demoDraw();
+  else demoPlay();
+});
+
+/* ============================================================
+   動作編輯面板
+   流程表的每一段、自訂手法編輯器的每一段，開的都是這一個面板；
+   差別只在「存到哪裡」，由打開的人傳進來的 save 決定。
+   ============================================================ */
+const edStage=makeStage($('moStage'));
+let ed=null, moClip=null;                  // 現在開著的這一段；複製起來的動作（只在這次開 App 期間有效）
+const clone=x=>JSON.parse(JSON.stringify(x));
+const spiral=m=>/^spiral/.test(m.type), spins=m=>!!MODELS[m.type].spin;
+const pulsing=(m,T)=>T>0&&(m.type==='pulse_circle'||m.pouring.flowProfile==='pulse');
+const RADII=[[0,'正中心'],[R_COIN,'50 元硬幣大小'],[R_HALF,'中央一半'],[R_TWO3,'中央三分之二'],[R_WALL,'沿杯壁（約 1 公分）']];
+
+/* 用不到的欄位不顯示：留著只會讓人以為改了有用。
+   of＝改了這一格，哪一項的來源要改標成「你設定的」；main＝不收進「進階」。 */
+const FIELDS=[
+  {id:'sec',name:'一圈幾秒',of:'speed',main:1,show:spins,
+    opts:[[1.5,'1.5 秒（很快）'],[2,'2 秒（快）'],[2.5,'2.5 秒'],[3,'3 秒（中）'],[4,'4 秒'],[5,'5 秒（慢）'],[6,'6 秒'],[8,'8 秒（很慢）'],[10,'10 秒']],
+    txt:v=>`${v} 秒`,get:m=>m.speed.rotationPeriod,set:(m,v)=>{m.speed.rotationPeriod=v;}},
+  {id:'lvl',name:'水位降到哪裡',of:'path',main:1,show:m=>m.type==='wait',
+    opts:[[0,'滴完'],[33,'剩三分之一'],[67,'剩三分之二'],[100,'不下降']],
+    txt:v=>`剩 ${v}%`,get:m=>m.geometry.endRadius,set:(m,v)=>{m.geometry.endRadius=v;}},
+  {id:'r0',name:'從哪裡開始',of:'path',show:spiral,opts:RADII,txt:v=>`半徑 ${v}%`,
+    get:m=>m.geometry.startRadius,set:(m,v)=>{m.geometry.startRadius=v;}},
+  {id:'r1',name:m=>spiral(m)?'繞到哪裡':'繞多大',of:'path',show:spins,opts:RADII,txt:v=>`半徑 ${v}%`,
+    get:m=>m.geometry.endRadius,set:(m,v)=>{m.geometry.endRadius=v;if(!spiral(m))m.geometry.startRadius=v;}},
+  {id:'dir',name:'方向',of:'path',show:spins,opts:[['clockwise','順時針'],['counterclockwise','逆時針']],
+    get:m=>m.geometry.direction,set:(m,v)=>{m.geometry.direction=v;}},
+  {id:'mov',name:'往外擴的快慢',of:'speed',show:m=>m.type==='spiral_inout',opts:[[.5,'慢（少來回幾趟）'],[1,'標準'],[2,'快（多來回幾趟）']],
+    txt:v=>`${v} 倍`,get:m=>m.speed.movementSpeed,set:(m,v)=>{m.speed.movementSpeed=v;}},
+  {id:'flow',name:'水流變化',of:'height',show:(m,T)=>T>0&&spins(m)&&m.type!=='pulse_circle',opts:Object.entries(FLOW_NAME),
+    get:m=>m.pouring.flowProfile,set:(m,v)=>{m.pouring.flowProfile=v;}},
+  {id:'gap',name:'每次停多久',of:'speed',show:pulsing,opts:[[1000,'1 秒'],[2000,'2 秒'],[3000,'3 秒'],[5000,'5 秒']],
+    txt:v=>`${v/1000} 秒`,get:m=>m.rhythm.pauseMs||2000,set:(m,v)=>{m.rhythm.pauseMs=v;}},
+  {id:'cyc',name:'分幾次給水',of:'speed',show:pulsing,opts:[[0,'自動'],[2,'2 次'],[3,'3 次'],[4,'4 次'],[5,'5 次'],[6,'6 次']],
+    txt:v=>`${v} 次`,get:m=>m.rhythm.cycles,set:(m,v)=>{m.rhythm.cycles=v;}},
+  {id:'hgt',name:'水柱高度',of:'height',show:(m,T)=>T>0,opts:Object.entries(HEIGHTS),
+    get:m=>m.pouring.height,set:(m,v)=>{m.pouring.height=v;}},
+  {id:'aft',name:'注完之後',of:'after',show:(m,T)=>T>0,opts:[['wait','等它滴完'],['immersion','靜置浸泡'],['swirl','拿起濾杯輕搖']],
+    get:m=>m.after.type,set:(m,v)=>{m.after.type=v;m.after.turns=v==='swirl'?2:0;}},
+  {id:'trn',name:'搖幾圈',of:'after',show:(m,T)=>m.type==='swirl'||(T>0&&m.after.type==='swirl'),
+    opts:[[1,'1 圈'],[1.5,'1 到 2 圈'],[2,'2 圈'],[3,'3 圈'],[3.5,'3 到 4 圈'],[5,'5 圈']],txt:turnTxt,
+    get:m=>m.type==='swirl'?m.rhythm.cycles:m.after.turns,set:(m,v)=>{if(m.type==='swirl')m.rhythm.cycles=v;else m.after.turns=v;}},
+];
+
+/* 單獨一段的小時間軸。跟沖煮時走同一套公式，這裡看到什麼、沖的時候就是什麼 */
+function soloPlan(mo){
+  const end=mo.T+shakes(mo)*SWIRL_SEC+(mo.T?2.5:mo.m.type==='swirl'?1:5), steps=[{start:0,end,target:100}];
+  return {steps,motions:[mo],levels:waterLevels(steps,[mo],100,mo.T?0:100),end};
+}
+const drawEd=()=>edStage.draw(ed.plan,((Date.now()-ed.t0)/1000)%ed.plan.end,stageOpt());
+const edNow=()=>ed.m?dress(ed.m):ed.auto;
+const edDirty=()=>JSON.stringify(ed.m)!==ed.was;
+const mineAll=m=>({...clone(m),src:{path:'✎',speed:'✎',height:'✎',after:'✎'}});   // 貼到別段：那一段的配方沒這樣寫，不能沿用原來的標記
+
+/* 選項沒變就只換選到的值，不重建：重建會讓剛點過的那一格失去焦點，鍵盤與旁白都得從頭找 */
+function edPick(id,list){
+  const box=$(id), html=list.map(([name,f,opts])=>
+    `<div><label>${name}</label><select data-f="${f}" aria-label="${name}">${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`).join('');
+  if(box.shape!==html){box.shape=html;box.innerHTML=html;}
+  box.querySelectorAll('select').forEach((s,i)=>{s.value=list[i][3];});
+}
+function edRender(){
+  const now=edNow(), {m,src}=now, T=ed.T, mo={...now,T,flow:T?ed.flow||3:0,p:pourPlan(m,T)};
+  ed.plan=soloPlan(mo);ed.t0=Date.now();
+  const types=Object.keys(MODELS).filter(k=>fitsStep({type:k},T)).map(k=>[k,MODELS[k].name]);
+  const list=main=>FIELDS.filter(f=>!!f.main===main&&f.show(m,T)).map(f=>{
+    const cur=f.get(m), opts=f.opts.some(o=>o[0]===cur)?f.opts:[...f.opts,[cur,f.txt(cur)]].sort((a,b)=>a[0]-b[0]);
+    return [typeof f.name==='function'?f.name(m):f.name,f.id,opts,cur];
+  }), adv=list(false);
+  edPick('moMain',[['動作','type',[['auto',`自動配對（${MODELS[ed.auto.m.type].name}）`],...types],ed.m?m.type:'auto'],...list(true)]);
+  edPick('moAdv',adv);$('moAdvBox').classList.toggle('hide',!adv.length);
+  const sc=sceneAt(ed.plan,0), say=motionHint(sc)||(sc.kind==='hold'?'這一段不注水，也不用等水位。':sc.kind==='soak'?'這一段不注水，靜置浸泡。':'這一段不注水，等水往下流。');
+  $('moHint').textContent=say;$('moStage').setAttribute('aria-label',say);
+  /* 總水量與秒數是配方決定的，動作只能在裡面分配，所以流速只給看、不給改 */
+  const sim=T?simFlow(mo,0):null, k=T/mo.p.Te;
+  $('moInfo').innerHTML=moveTxt(mo)+(T?`<br>配方給這一段 ${Math.round(T)} 秒${ed.flowTxt?`、流速 ${esc(ed.flowTxt)}`:''}，改動作不會動到。`:'')
+    +(sim===null||!ed.flow?'':`<br>${mo.p.n>1?`停的時候不出水，所以每次出水約 ${(ed.flow*k).toFixed(1)} g/s。`
+      :`模擬流速約 ${sim.toFixed(1)} → ${simFlow(mo,T).toFixed(1)} g/s，總水量不變。`}`);
+  const same=!T||new Set(Object.values(src)).size<2;       // 四項都一樣就講一次；不注水的段落只有一項可講
+  $('moSrc').innerHTML=(same?`來源：${srcTag(src)}`:`路線：${SRC_TXT[src.path]}　快慢：${SRC_TXT[src.speed]}　水柱：${SRC_TXT[src.height]}　注完之後：${SRC_TXT[src.after]}`)
+    +'<br>「配方寫明」指這個 App 的配方文字有寫，不等於原作者親口說的。一圈幾秒全部是示意值。';
+  edMenu();
+  animPlay(drawEd);
+}
+function edSet(id,v){
+  const f=FIELDS.find(x=>x.id===id);
+  if(f){
+    /* 動到快慢，就把畫面上看到的秒數固定下來；動別的，秒數繼續跟著「圓點快慢」走 */
+    const now=edNow();
+    ed.m=clone(f.of==='speed'?now.m:now.base);
+    f.set(ed.m,v);ed.m.src[f.of]='✎';
+  }else if(v==='auto')ed.m=null;
+  else{
+    ed.m=v===ed.auto.m.type?clone(ed.auto.base):{...motion(v),src:{speed:'△',height:'△',after:'△'}};
+    ed.m.src.path='✎';
+  }
+  ed.m=normMotion(ed.m);
+  edRender();
+}
+function edMenu(){
+  const o=[['','更多…'],['copy','複製這段動作']];
+  if(moClip&&fitsStep(moClip.m,ed.T))o.push(['paste',`貼上「${moClip.from}」的動作`]);
+  if(ed.peers)o.push(['all',`套用到這套手法的另外 ${ed.peers} 段注水`]);
+  if(ed.was!=='null')o.push(['reset','恢復這一段（改回自動配對）']);
+  if(ed.changed)o.push(['resetAll',`整套恢復自動配對（${ed.changed} 段）`]);
+  $('moMore').innerHTML=o.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');
+}
+function edSave(){
+  if(!ed||ed.closing||!ed.save(ed.m))return;                        // 存不進去就留在原地，原因已經用提示說了
+  closeMotion(ed.done||(ed.m?'已儲存這段動作':'這一段用自動配對'));
+}
+const ED_MORE={
+  copy(){moClip={m:mineAll(edNow().m),from:ed.title};toast('已複製，打開別的段落就能貼上');edMenu();},
+  paste(){ed.m=normMotion(moClip.m);edRender();toast('已貼上，按儲存才會生效');},
+  all(){if(confirm(`要把這個動作套用到「${ed.name}」的另外 ${ed.peers} 段注水嗎？`)&&ed.saveAll(ed.m,mineAll(edNow().m)))closeMotion('已套用到全部注水段');},
+  reset(){ed.m=null;edSave();},
+  resetAll(){if(confirm(`「${ed.name}」有 ${ed.changed} 段用的是自己存的動作，要全部改回自動配對嗎？`)&&ed.resetAll())closeMotion('整套手法已恢復自動配對');},
+};
+
+/* 面板也算一頁：iPhone 從左緣滑回來時收掉的是面板，而不是直接跳回上一頁 */
+function openMotion(o){
+  demoPause();
+  ed={...o,m:o.own||null};ed.was=JSON.stringify(ed.m);
+  $('moTitle').textContent=o.title;$('moSub').textContent=o.sub||'';
+  $('motionSheet').classList.add('show');$('motionSheet').scrollTop=0;$('moBack').focus({preventScroll:true});
+  history.pushState({view:curView},'');
+  edRender();
+}
+/* 真正收掉面板在 popstate，按鈕與左滑才會走同一條路。msg 沒給＝左滑離開 */
+function closeMotion(msg){if(ed.closing)return;ed.closing=true;ed.msg=msg;history.back();}
+function hideMotion(){
+  const msg=ed.closing?ed.msg:edDirty()?'沒有儲存這次的修改':'', back=ed.back();
+  ed=null;animStop();resetZoom();
+  $('motionSheet').classList.remove('show');
+  if(back)back.focus({preventScroll:true});        // 回到剛才點的那一段，用旁白的人才不必從頁首重新找
+  if(msg)toast(msg);
+  setTimeout(applyUpdate,0);                       // 編輯中擱置的版本更新
+}
+$('moBack').onclick=()=>{if(!edDirty()||confirm('還沒儲存，要放棄這次的修改嗎？'))closeMotion('');};
+$('moSave').onclick=edSave;
+$('moMore').addEventListener('change',()=>{const f=ED_MORE[$('moMore').value];$('moMore').value='';if(f&&!ed.closing)f();});
+['moMain','moAdv'].forEach(id=>$(id).addEventListener('change',e=>{
+  const v=e.target.value;edSet(e.target.dataset.f,v!==''&&isFinite(v)?+v:v);
+}));
+
+/* 流程表的某一段 → 面板。存完重算一次，導航頁、示範、流程表才會一起換成新的 */
+function editStep(i){
+  const mo=P.motions[i], s=P.steps[i], id=S.master;
+  const put=fn=>{const map={...rawMotions(id)};fn(map);if(!writeMotions(id,map))return false;calc();renderPreview();return true;};
+  const own=(map,m)=>{if(m)map[mo.key]=m;else delete map[mo.key];};
+  openMotion({title:stepShort(s.action),sub:`${fmt(s.start)}–${fmt(s.end)}`,name:(MX[id]||MASTERS.threepour).name.split('（')[0],
+    T:mo.T,flow:mo.flow,flowTxt:s.flow,auto:mo.auto,own:mo.own?mo.base:null,back:()=>$('pvSteps').children[i],
+    peers:mo.T?new Set(P.motions.filter(x=>x.T&&x.key!==mo.key).map(x=>x.key)).size:0,
+    changed:Object.keys(rawMotions(id)).length,
+    save:m=>put(map=>own(map,m)),
+    saveAll:(m,all)=>put(map=>{P.motions.forEach(x=>{if(x.T&&x.key!==mo.key)map[x.key]=all;});own(map,m);}),
+    resetAll:()=>put(map=>Object.keys(map).forEach(k=>delete map[k]))});
+}
+$('pvSteps').addEventListener('click',e=>{const d=e.target.closest('.pvstep');if(d)editStep(+d.dataset.i);});
+$('pvSteps').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click();}});
 
 /* ---- 控制 ---- */
 let cdTimer=null;
@@ -2503,13 +2900,14 @@ function showView(v){
     $('finishBox').classList.remove('show');     // 完成面板是覆蓋層，換頁時要收掉
     setTimeout(applyUpdate,0);                   // 沖煮中擱置的版本更新，離開後才套用
   }
+  if(v!=='preview')demoPause();
   resetZoom();                                   // 不要帶著放大的 transform 換頁
   Object.entries(VIEWS).forEach(([k,id])=>{$(id).classList.toggle('hide',k!==v);});
   curView=v;window.scrollTo(0,0);
 }
 function nav(v){ if(v===curView)return; showView(v); history.pushState({view:v},''); }
 history.replaceState({view:'setup'},'');
-window.addEventListener('popstate',e=>showView(e.state&&e.state.view));
+window.addEventListener('popstate',e=>ed?hideMotion():showView(e.state&&e.state.view));
 
 $('goBrew').onclick=()=>{calc();renderPreview();nav('preview');};
 $('pvBack').onclick=()=>history.back();
@@ -2687,8 +3085,9 @@ let verLastCheck=0, pendingVer=null, swHadController=false;
 
 /* 導航頁一律不重載：重載會讓計時器歸零，整杯就毀了。
    不能只看 running —— 暫停中 running 也是 false，而暫停中的人顯然更不想被重載。
-   用 curView 一次涵蓋倒數中、倒水中、暫停中與完成評鑑面板還開著的狀態。 */
-const canReload=()=>curView!=='brew';
+   用 curView 一次涵蓋倒數中、倒水中、暫停中與完成評鑑面板還開著的狀態。
+   正在改動作、或設定頁的手法編輯器開著時也不重載，改到一半的東西會不見。 */
+const canReload=()=>curView!=='brew'&&!ed&&!(curView==='settings'&&$('customEditor').style.display==='block');
 
 function applyUpdate(){
   if(!pendingVer||!canReload())return;
@@ -2735,7 +3134,7 @@ async function checkUpdate(manual){
     return;
   }
   pendingVer=srv;
-  if(manual&&!canReload())toast('沖煮中先不打斷，回到首頁就會更新');
+  if(manual&&!canReload())toast('沖煮或編輯中先不打斷，結束後就會更新');
   applyUpdate();
 }
 
@@ -2797,6 +3196,14 @@ $('tglWake').onclick=async e=>{
 /* 這兩個開關搬到設定頁之後就必須記住 —— 在設定頁調好、下次開 App 又回到預設會像沒存到。
    刻意與沖煮參數快照分開存：那份快照會被日誌的「一鍵沿用」整包還原，
    提示偏好不該被某一杯的紀錄帶著走。 */
+[['moAnim','anim'],['moPace','pace']].forEach(([id,k])=>{
+  $(id).value=moPref[k];
+  $(id).addEventListener('change',()=>{
+    moPref[k]=$(id).value;
+    try{localStorage.setItem(MO_PREF,JSON.stringify(moPref));}catch(e){toast('儲存失敗：瀏覽器儲存空間受限');}
+    calc();
+  });
+});
 const PREF_KEY='dripmatrix_pref_v1';
 let zoomHinted=false;
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify({buzz:buzzOn,wake:wantWake,zhint:zoomHinted,voice:voiceOn}));}catch(e){}}
@@ -2822,7 +3229,8 @@ const Z_WATCHDOG=6000;     // 漏接放手事件的保險
 const zs={el:null,d0:0,on:false,raf:0,wd:0,cls:0,endAt:0,ids:null};
 
 function zoomTarget(){
-  // 完成評鑑表是覆蓋在最上層的獨立面板，它開著的時候要放大的是它
+  // 編輯面板與完成評鑑表都蓋在最上層，它開著的時候要放大的是它
+  if(ed)return $('motionSheet');
   if($('finishBox').classList.contains('show'))return $('finishBox');
   return $(VIEWS[curView])||null;
 }
@@ -3155,12 +3563,20 @@ function renderLogs(){
   renderCalibration();
 }
 
+/* 那一杯當時的動作跟現在不同：先問再換，不默默覆蓋使用者後來改的。
+   舊日誌沒有這一欄（當時還不能改動作），就不動它。 */
+function recallMotion(l){
+  const id=l.cfg.master, same=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,normMotion(o[k])]));
+  if(!isObj(l.motion)||S.master!==id||same(l.motion)===same(rawMotions(id)))return;
+  if(!confirm('這一杯當時的動作設定跟現在不同，要一起換回當時的嗎？\n按「取消」會保留你現在的設定。'))return;
+  if(writeMotions(id,l.motion)){calc();toast('已換回當時的動作設定');}
+}
 /* 事件委派：重現 / 改名 / 刪除 */
 document.addEventListener('click',e=>{
   const b=e.target.closest('.btn-mini');if(!b)return;
   const i=+b.dataset.i, logs=loadLogs(), l=logs[i];
   if(!l)return;
-  if(b.classList.contains('recall')){ if(l.cfg)applySettings(l.cfg); return; }
+  if(b.classList.contains('recall')){ if(l.cfg){applySettings(l.cfg);recallMotion(l);} return; }
   if(b.classList.contains('rename')){
     const v=prompt('為這筆紀錄命名：', l.name||`${l.roast}·${l.master}`);
     if(v===null)return;
@@ -3251,7 +3667,7 @@ $('saveLog').onclick=()=>{
   const nm=($('brewName').value||'').trim().slice(0,24);
   const entry={date:new Date().toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),
     roast:ROASTS[S.roast].name,master:(MX[S.master]||MASTERS.threepour).name.split('（')[0],
-    temp:P.temp,total:P.total,rating,cfg:snapshot(),
+    temp:P.temp,total:P.total,rating,cfg:snapshot(),motion:rawMotions(S.master),
     /* 校準迴圈需要的四個欄位：實際總時間、預估總時間、這杯偏哪一邊、濃度如何 */
     secs:brewSecs||0, plan:P.plan||0, verdict, body:bodyVerdict, ratio:P.ratio, grind:P.grind};
   if(nm)entry.name=nm;
@@ -3415,8 +3831,23 @@ function addStepRow(s={action:'',dur:30,pct:100,pour:true}){
     <input type="number" class="s-dur" min="1" max="600" value="${s.dur}">
     <input type="number" class="s-pct" min="0" max="100" value="${s.pct}">
     <input type="checkbox" class="chk s-pour" ${s.pour?'checked':''}>
-    <button class="rm" title="刪除此段">✕</button>`;
+    <button class="rm" title="刪除此段">✕</button>
+    <button class="s-mo"></button>`;
   d.querySelector('.rm').onclick=()=>d.remove();
+  /* 這一段的動作先放在列上，按「儲存手法」才會真的存 */
+  d.motion=normMotion(s.motion);
+  const act=d.querySelector('.s-act'), pour=d.querySelector('.s-pour'), btn=d.querySelector('.s-mo');
+  const auto=()=>autoMotion(null,act.value,pour.checked);
+  const label=()=>{
+    if(d.motion&&!fitsStep(d.motion,pour.checked))d.motion=null;     // 注水改成等待，原本的繞圈就不適用了
+    btn.textContent=`動作：${d.motion?MODELS[d.motion.type].name:`自動（${MODELS[auto().m.type].name}）`} ▸`;
+  };
+  /* 從內建手法複製來的動作是照原本的段名配的，段名改了就重新配；自己設過的才留著 */
+  act.addEventListener('input',()=>{if(d.motion&&!Object.values(d.motion.src).includes('✎'))d.motion=null;label();});
+  pour.addEventListener('change',label);
+  btn.onclick=()=>openMotion({title:act.value.trim()||'這一段',sub:'自訂手法',T:pour.checked?clamp(+d.querySelector('.s-dur').value||0,1,600):0,
+    auto:auto(),own:d.motion,back:()=>btn,done:'改好了，記得按「儲存手法」',save:m=>{d.motion=m;label();return true;}});
+  label();
   $('stepRows').appendChild(d);
 }
 
@@ -3432,7 +3863,7 @@ function openEditor(c){
   $('customEditor').style.display='block';
   $('customEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function closeEditor(){$('customEditor').style.display='none';editingId=null;}
+function closeEditor(){$('customEditor').style.display='none';editingId=null;setTimeout(applyUpdate,0);}
 
 function readEditor(){
   const name=$('cName').value.trim().slice(0,20);
@@ -3445,7 +3876,8 @@ function readEditor(){
     const pct=clamp(+r.querySelector('.s-pct').value||0,0,100);
     if(pct<prev){toast('累積水量必須逐段遞增，請檢查');return null;}
     prev=pct;
-    steps.push({action:r.querySelector('.s-act').value.trim().slice(0,40),dur,pct,pour:r.querySelector('.s-pour').checked});
+    steps.push({action:r.querySelector('.s-act').value.trim().slice(0,40),dur,pct,pour:r.querySelector('.s-pour').checked,
+      ...(r.motion?{motion:r.motion}:{})});
   }
   if(steps[steps.length-1].pct!==100){toast('最後一段的累積水量必須是 100%');return null;}
   if(!steps.some(s=>s.pour)){toast('至少要有一個「注水」段落');return null;}
@@ -3463,8 +3895,9 @@ $('cancelCustom').onclick=closeEditor;
 $('cloneCustom').onclick=()=>{
   const base=(MX[S.master]||MASTERS.threepour).name.split('（')[0];
   openEditor({id:null,name:base+' 改',ratio:P.ratio,temp:P.temp,grind:null,
-    steps:P.steps.map(s=>({action:s.action.replace(/【|】/g,''),dur:Math.round(s.end-s.start),
-      pct:Math.round(s.target/P.total*100),pour:!!s.pour}))});
+    /* 動作連同來源標記一起帶過去：段名去掉【】之後，光靠文字猜常常猜不回原本的動作 */
+    steps:P.steps.map((s,i)=>({action:s.action.replace(/【|】/g,''),dur:Math.round(s.end-s.start),
+      pct:Math.round(s.target/P.total*100),pour:!!s.pour,motion:P.motions[i].base}))});
   editingId=null;
   toast('已複製目前手法，修改後儲存為新手法');
 };
