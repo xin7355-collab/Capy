@@ -197,6 +197,36 @@ for (const [w, h] of [[320, 568], [375, 667], [390, 844], [402, 812]]) {
   check('動作資料壞掉：照樣能沖，並講是第幾段', /第 3 段/.test(await page.textContent('#pvMoNote')) && await page.isVisible('#pvMoNote') && !errs.length, await page.textContent('#pvMoNote')); await ctx.close();
 }
 
+/* ---- 存檔壞掉：在真的瀏覽器裡也要打得開（選單吃到不存在的值會變空白、選擇器會語法錯誤，假 DOM 看不到） ---- */
+{
+  const { ctx, page, errs } = await open(), dead = []; let n = 0;
+  const base = { dose: 20, roast: 'med-light', process: 'washed', origin: 'africa', dripper: 'v60', tweak: 0, grinder: { name: 'C40', min: 18, max: 30 }, roastDate: '2026-12-01', roastRise: 15, latteStrength: '7', milkRatio: '1.5', icePct: '0.40' };
+  const trial = async (key, raw, why) => {
+    n++; errs.length = 0; await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [key, raw]); await page.reload();
+    const ok = await page.evaluate(() => { try { return [P.temp, P.total, P.ratio, P.plan].every(x => Number.isFinite(x) && x > 0) && !!ROASTS[S.roast] && ['roast', 'process', 'origin', 'dripper', 'master', 'latteStrength', 'milkRatio', 'icePct'].every(i => $(i).value) && !/NaN|undefined|\[object/.test(document.body.innerText); } catch { return false; } });
+    if (!ok || errs.length) dead.push(`${why}${errs[0] ? ' ' + errs[0] : ''}`);
+  };
+  for (const [k, master] of [['roast', 'threepour'], ['process', 'threepour'], ['dripper', 'threepour'], ['master', ''], ['dose', 'threepour'], ['grinder', 'threepour'], ['roastDate', 'threepour'], ['latteStrength', 'latte'], ['icePct', 'iced']])
+    for (const v of [null, -1, 'x', 'a"]b', {}, [1]]) await trial('pourmaster_setting_v1', JSON.stringify({ ...base, master, [k]: v }), `${k}=${JSON.stringify(v)}`);
+  for (const raw of ['{', '{}', '[null]', '[{"rating":-1}]', '[{"rating":1e9,"cfg":5}]']) await trial('pourmaster_logs_v1', raw, '日誌=' + raw);
+  check('設定或日誌壞掉，App 照樣打得開，選單不會變空白', !dead.length, dead.slice(0, 3).join('；') || `${n} 種壞法`); await ctx.close();
+}
+
+/* ---- Safari 裡按重新整理再往回滑 ---- */
+{
+  const { ctx, page, errs } = await open(); await page.click('#goBrew'); await page.click('#pvSteps [data-i="0"]'); await page.reload(); await page.goBack(); await page.waitForFunction(() => curView === 'preview');
+  check('面板開著時重新整理再往回滑，流程頁不會是空的', await page.evaluate(() => $('pvSteps').children.length === P.steps.length) && !errs.length); await ctx.close();
+}
+
+/* ---- 退出後改了豆量，再往前滑回導航頁 ---- */
+{
+  const { ctx, page, errs } = await open(); await page.click('#goBrew'); await page.click('#pvStart'); await page.click('#backBtn'); await page.waitForFunction(() => curView === 'preview');
+  await page.click('#pvBack'); await page.waitForFunction(() => curView === 'setup'); await page.evaluate(() => { S.dose = 30; syncDoseChips(); calc(); });
+  await page.goForward(); await page.waitForFunction(() => curView === 'preview'); await page.goForward(); await page.waitForFunction(() => curView === 'brew');
+  const r = await page.evaluate(() => ({ sub: $('bwSub').textContent, want: `30g · 1:${P.ratio} · ${P.total}g`, goal: $('stepGoal').textContent, btn: $('playBtn').textContent }));
+  check('退出改了豆量再往前滑，導航頁頂端與段落目標都是新的', r.sub.startsWith(r.want) && r.goal.includes('90') && r.btn === '開始' && !errs.length, r.sub + '｜' + r.goal); await ctx.close();
+}
+
 /* ---- 系統開了「減少動態效果」 ---- */
 {
   const { ctx, page, errs, start, tip } = await open({ clock: true, reducedMotion: 'reduce' }); await start({ master: 'lance' }); await page.clock.runFor(2000);

@@ -67,7 +67,9 @@
   - `index.html` — 整個 App。樣式在 `<style>`、邏輯在 `<script>`，**維持單檔零依賴，不要拆檔**。
   - `vite.config.js` — Vite + vite-plugin-pwa，只負責產生 manifest 與 Service Worker。
   - `public/` — PWA 圖示與向量 favicon。
-  - `.github/workflows/deploy.yml` — 推 `main` 自動建置並發佈。
+  - `tests/` — `npm test`（配方、動作、計時、存檔）與 `npm run test:browser`（真瀏覽器）。
+  - `docs/motion-engine.md` — 圓環動畫怎麼算、存在哪、改的時候要小心什麼。動到動畫前先看這份。
+  - `.github/workflows/deploy.yml` — 推 `main` 先跑 `npm test`，過了才建置並發佈；沒過時手機上繼續用上一版。
 - **需要的 Secrets**：無。Pages 部署用 Actions 內建的 `GITHUB_TOKEN`。
 - **部署在哪**：GitHub Pages，<https://xin7355-collab.github.io/Capy/>。推 `main` 即自動部署，不需要手動觸發。
   子路徑由 `BASE_PATH` 環境變數控制，workflow 會自動帶入 `/<repo>/`；本機與根網域部署維持 `/`。
@@ -79,9 +81,15 @@
 - **流速模型的方向是「由注水秒數推算」**，不是先訂流速。注水秒數 = 水量 ÷ 目標流速，
   總時間靠等待段控制。`pourSec` 刻意不設上限 —— 一夾上限就會把大粉量的悶蒸擠成十幾 g/s 的假數字。
   實務區間：大水流 5.0~7.0、標準 2.5~3.5、點滴 1.0~1.5 g/s。
-- **改完一定要實跑驗證**，不能只看程式對不對。標準做法：`npm run build` →
-  `npx vite preview` → 用無頭 Chromium（`/opt/pw-browsers/chromium-1194/chrome-linux/chrome`）
-  實際操作並檢查 console 無錯誤。語音相關的改動要把 `speechSynthesis` 換成攔截器錄下實際唸出的句子。
+- **改完一定要實跑驗證**，不能只看程式對不對。標準做法：`npm test` → `npm run test:browser`
+  （會先建置，再用無頭 Chromium 照使用者的按法操作四種螢幕尺寸，並檢查 console 無錯誤；
+  找不到瀏覽器會明講跳過，那不等於通過）。語音相關的改動要把 `speechSynthesis` 換成攔截器錄下實際唸出的句子。
+- **`tests/golden.json` 是配方與語音的基準**，測試紅了先當作改壞了。只有使用者確認要改配方之後，
+  才可以用 `node tests/golden.mjs --write` 重新產生。
 - **使用者只有 iPhone、看不到程式**。回報要講「改了什麼、為什麼、量測結果是多少」，不要貼程式碼要他判讀。
-- **本專案有用 `localStorage`**（沖煮日誌、自訂手法、上次設定），所有讀寫都包 try/catch 並靜默降級。
+- **本專案有用 `localStorage`**，所有讀寫都包 try/catch 並降級，讀進來的每一格都要先驗過再用：
+  從主畫面開的 App 沒有簡單的方法清掉存檔，一筆壞資料讓 App 打不開，使用者自己救不回來。
+  鍵：`pourmaster_setting_v1` 上次設定、`pourmaster_logs_v1` 日誌、`dripmatrix_custom_v1` 自訂手法、
+  `dripmatrix_pref_v1` 開關、`dripmatrix_voice_v1` 嗓音、`dripmatrix_motion_v2` 改過的動作、
+  `dripmatrix_motion_pref_v2` 動畫偏好。不改名、不清除。
 - `github-pages` environment 有部署分支白名單，只有名單內的分支能發佈。新增分支要部署時記得先加進去。

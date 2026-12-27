@@ -14,7 +14,9 @@ public/
   pwa-192x192.png     PWA 圖示
   pwa-512x512.png     PWA 圖示（含 maskable）
   apple-touch-icon.png  iOS 主畫面圖示
-.github/workflows/deploy.yml  推上 main 後自動部署到 GitHub Pages
+tests/                自動測試
+docs/                 詳細說明
+.github/workflows/deploy.yml  推上 main 後先測試，通過才部署到 GitHub Pages
 ```
 
 App 本身沒有使用任何前端框架，因此建置流程只需要 Vite；`vite-plugin-pwa` 負責產生
@@ -25,6 +27,13 @@ App 本身沒有使用任何前端框架，因此建置流程只需要 Vite；`v
 ```bash
 npm install
 npm run dev        # http://localhost:5173（已開啟 PWA devOptions，可直接測安裝與離線）
+```
+
+## 測試
+
+```bash
+npm test              # 不需要瀏覽器與網路
+npm run test:browser  # 建置後用無頭瀏覽器實際操作
 ```
 
 ## 建置與本機預覽

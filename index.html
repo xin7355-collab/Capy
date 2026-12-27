@@ -1169,17 +1169,30 @@ function loadCustoms(){
    一筆壞掉就整個 App 打不開；反過來默默清掉，使用者會以為自己沒存過。 */
 const validCustom=c=>typeof c.id==='string'&&typeof c.name==='string'&&Array.isArray(c.steps)&&c.steps.length>0
   &&c.steps.every(s=>s&&typeof s==='object'&&s.dur>0&&isFinite(s.dur)&&isFinite(s.pct)&&(s.action==null||typeof s.action==='string'));
+/* 整份讀不出來（不是合法的清單）時回傳原文，正常或還沒存過回傳 null */
+function brokenList(key){
+  let raw=null;
+  try{raw=localStorage.getItem(key);const a=JSON.parse(raw);if(a===null||Array.isArray(a))return null;}catch(e){}
+  return raw;
+}
+/* 寫入清單。讀不出來的舊資料不直接蓋掉，先搬到旁邊那一格，之後還有機會救 */
+function writeList(key,arr){
+  const old=brokenList(key);
+  if(old!==null)localStorage.setItem(key+'_broken',old);
+  localStorage.setItem(key,JSON.stringify(arr));
+}
 function writeCustoms(arr){
-  try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(arr.slice(0,20)));return true;}
+  try{writeList(CUSTOM_KEY,arr.slice(0,20));return true;}
   catch(e){toast('儲存失敗：瀏覽器儲存空間受限');return false;}
 }
 function refreshMasters(){
   Object.keys(MX).forEach(k=>delete MX[k]);
   Object.assign(MX,MASTERS);
   loadCustoms().filter(validCustom).forEach(c=>{
+    const num=v=>isFinite(v)&&+v>0?+v:null, txt=v=>typeof v==='string'&&v||null;   // 讀不懂就當作留空，交給引擎算
     MX['c:'+c.id]={group:'我的手法',name:c.name,
-      note:c.note||'自訂手法：段落與水量分配依你設定的時間軸執行。',
-      grind:c.grind||null, ratioFixed:c.ratio||null, tempFixed:c.temp||null, custom:c};
+      note:txt(c.note)||'自訂手法：段落與水量分配依你設定的時間軸執行。',
+      grind:txt(c.grind), ratioFixed:num(c.ratio), tempFixed:num(c.temp), custom:c};
   });
 }
 
@@ -1188,6 +1201,7 @@ function refreshMasters(){
    ============================================================ */
 const $ = id => document.getElementById(id);
 const clamp = (v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
 function fillSelect(sel,db){
   const ent=Object.entries(db);
@@ -2110,7 +2124,6 @@ const baseAt=i=>i>0?P.steps[i-1].target:(P.preRoom?P.preRoom.g:0);
    內建手法：dripmatrix_motion_v2 ＝ {version:2, masters:{手法:{段落鍵:動作}}}。
    自訂手法：跟著那套手法自己的段落走，刪掉手法時才不會留下孤兒。 */
 const MO_KEY='dripmatrix_motion_v2', MO_PREF='dripmatrix_motion_pref_v2';
-const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const PACE={slow:1.5,std:1,fast:.7}, moPref={anim:'full',pace:'std'};   // 動畫：完整／省電／靜止；圓點快慢：秒數乘上幾倍
 try{
   const d=JSON.parse(localStorage.getItem(MO_PREF));
@@ -2900,26 +2913,32 @@ function showView(v){
     $('finishBox').classList.remove('show');     // 完成面板是覆蓋層，換頁時要收掉
     setTimeout(applyUpdate,0);                   // 沖煮中擱置的版本更新，離開後才套用
   }
-  if(v!=='preview')demoPause();
+  /* 在 Safari 重新整理後往回滑，也會直接走到流程頁；只靠首頁那顆按鈕來畫，這時看到的就是空的 */
+  if(v==='preview')renderPreview(); else demoPause();
   resetZoom();                                   // 不要帶著放大的 transform 換頁
   Object.entries(VIEWS).forEach(([k,id])=>{$(id).classList.toggle('hide',k!==v);});
-  curView=v;window.scrollTo(0,0);
+  const from=curView;curView=v;window.scrollTo(0,0);
+  if(v==='brew'&&from!=='brew')enterBrew();
+}
+/* 每次進導航頁都從頭開始，頂端的手法與克數也跟著現在的配方重填。
+   退出之後還能「往前滑」回來，這條路不經過預覽頁的按鈕：
+   以前會看到上一次停住的畫面，中間改過豆量的話，頂端寫 20g、下面卻照 30g 在倒。 */
+function enterBrew(){
+  /* 手法與關鍵參數放在導航頁頂端：沖的時候要知道自己在沖什麼、目標多少水 */
+  /* 只取括號前的短名：沖的時候不需要「（Tetsu Kasuya · 世界冠軍）」這截，留著只會被切掉 */
+  $('bwName').textContent=(MX[S.master]||MASTERS.threepour).name.split('（')[0];
+  $('bwSub').textContent=`${S.dose}g · 1:${P.ratio} · ${P.total}g · ${P.coolTemp?`${P.temp}→${P.coolTemp}`:P.temp}°C`;
+  $('resetBtn').onclick();
 }
 function nav(v){ if(v===curView)return; showView(v); history.pushState({view:v},''); }
 history.replaceState({view:'setup'},'');
 window.addEventListener('popstate',e=>ed?hideMotion():showView(e.state&&e.state.view));
 
-$('goBrew').onclick=()=>{calc();renderPreview();nav('preview');};
+$('goBrew').onclick=()=>{calc();nav('preview');};
 $('pvBack').onclick=()=>history.back();
 $('goSettings').onclick=()=>nav('settings');
 $('setBack').onclick=()=>history.back();
-$('pvStart').onclick=()=>{
-  /* 手法與關鍵參數放在導航頁頂端：沖的時候要知道自己在沖什麼、目標多少水 */
-  /* 只取括號前的短名：沖的時候不需要「（Tetsu Kasuya · 世界冠軍）」這截，留著只會被切掉 */
-  $('bwName').textContent=(MX[S.master]||MASTERS.threepour).name.split('（')[0];
-  $('bwSub').textContent=`${S.dose}g · 1:${P.ratio} · ${P.total}g · ${P.coolTemp?`${P.temp}→${P.coolTemp}`:P.temp}°C`;
-  nav('brew');$('resetBtn').onclick();hintZoom();
-};
+$('pvStart').onclick=()=>{nav('brew');hintZoom();};
 $('backBtn').onclick=()=>history.back();
 
 function resetVerdict(){
@@ -3323,7 +3342,7 @@ function hintZoom(){
 }
 
 /* ============================================================
-   沖煮日誌（localStorage，防呆 try/catch，上限 30 筆）
+   沖煮日誌（localStorage，防呆 try/catch，上限 50 筆）
    ============================================================ */
 const LOG_KEY='pourmaster_logs_v1';
 const SET_KEY='pourmaster_setting_v1';
@@ -3334,22 +3353,32 @@ function snapshot(){
   return {...S,latteStrength:$('latteStrength').value,milkRatio:$('milkRatio').value,icePct:$('icePct').value};
 }
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(snapshot()));}catch(e){}}
+/* 每一格先驗過再採用，驗不過就維持原本的選擇，不連累其他格。
+   以前是整包塞進 S 再補救：只要一格型別不對就中途拋錯，焙度或手法停在不存在的值，
+   App 從此打不開 —— 從主畫面開的 App 又沒有簡單的方法清掉存檔，等於救不回來。 */
 function applySettings(d,silent){
-  if(!d)return false;
-  ['dose','roast','process','origin','dripper','master','tweak','ratioOverride','grinder','preRoom'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k];});
-  S.dose=clamp(+S.dose||20,8,40);S.tweak=clamp(+S.tweak||0,-2,2);
-  S.ratioOverride = S.ratioOverride ? clamp(+S.ratioOverride,8,20) : null;
-  S.grinder = (S.grinder&&S.grinder.max>S.grinder.min) ? S.grinder : null;
-  S.preRoom = !!S.preRoom;
+  if(!isObj(d))return false;
+  const num=(k,dv)=>isFinite(parseFloat(d[k]))?parseFloat(d[k]):dv;
+  const day=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?v:null;
+  Object.entries({roast:ROASTS,process:PROCESSES,origin:ORIGINS,dripper:DRIPPERS,master:MX})
+    .forEach(([k,db])=>{if(Object.keys(db).includes(d[k]))S[k]=d[k];});
+  if(typeof d.master==='string'&&d.master.startsWith('c:')&&!MX[d.master])S.master='threepour';  // 自訂手法已被刪除
+  S.dose=clamp(num('dose',0)||S.dose,8,40);S.tweak=clamp(num('tweak',S.tweak),-2,2);
+  if(d.ratioOverride!==undefined){const r=num('ratioOverride',0);S.ratioOverride=r?clamp(r,8,20):null;}
+  if(d.grinder!==undefined){
+    const g=isObj(d.grinder)?d.grinder:{};
+    S.grinder=isFinite(g.min)&&isFinite(g.max)&&+g.max>+g.min?{name:typeof g.name==='string'?g.name:'',min:+g.min,max:+g.max}:null;
+  }
+  if(d.preRoom!==undefined)S.preRoom=d.preRoom===true;
   /* 校準欄位刻意不走上面那個白名單迴圈：那個迴圈是「d 沒有這個欄位就不動 S」，
      拿它來重現一筆沒有校準欄位的舊日誌時，會把當前這支豆的偏移留著套到舊配方上 ——
      等於用新豆的校準去跑舊的一杯。這裡一律以 d 為準，缺欄位就是 0。 */
   S.grindAdj    = clamp(+d.grindAdj||0,-4,4);
   S.tempAdj     = Math.round(clamp(+d.tempAdj||0,-4,4));
-  S.grindAdjFor = d.grindAdjFor||null;
+  S.grindAdjFor = typeof d.grindAdjFor==='string'?d.grindAdjFor:null;
   /* 豆況日期同理：重現一筆舊日誌時不該把現在這包豆的日期留著套上去 */
-  S.roastDate    = d.roastDate||null;
-  S.thawDate     = d.thawDate||null;
+  S.roastDate    = day(d.roastDate);
+  S.thawDate     = day(d.thawDate);
   S.storage      = d.storage==='frozen' ? 'frozen' : 'room';
   S.roastRise    = riseRoast(d.roastRise)?d.roastRise:null;
   $('tglPreRoom').classList.toggle('on',S.preRoom);
@@ -3362,11 +3391,12 @@ function applySettings(d,silent){
   $('grName').value=S.grinder?.name??'';
   $('grMin').value=S.grinder?.min??'';
   $('grMax').value=S.grinder?.max??'';
-  if(S.master.startsWith('c:')&&!MX[S.master])S.master='threepour';  // 自訂手法已被刪除
-  ['roast','process','origin','dripper','master'].forEach(k=>{if($(k).querySelector(`option[value="${S[k]}"]`))$(k).value=S[k];else S[k]=$(k).value;});
-  if(d.latteStrength)$('latteStrength').value=d.latteStrength;
-  if(d.milkRatio)$('milkRatio').value=d.milkRatio;
-  if(d.icePct)$('icePct').value=d.icePct;
+  ['roast','process','origin','dripper','master'].forEach(k=>{$(k).value=S[k];});
+  ['latteStrength','milkRatio','icePct'].forEach(k=>{
+    const el=$(k), old=el.value;
+    if(d[k])el.value=d[k];
+    if(el.selectedIndex<0)el.value=old;             // 選單裡沒有這個值會變成空白，粉水比就算成 0
+  });
   syncDoseChips();
   calc();
   if(!silent)toast('已載入該次沖煮參數');
@@ -3531,34 +3561,37 @@ function renderCalibration(){
   box.innerHTML=`🎯 <b>依上一杯校準</b>：${c.t}。<br>${c.b}${same?clickLine(c,P&&P.gc):''}${tail}`;
 }
 
-function loadLogs(){try{return JSON.parse(localStorage.getItem(LOG_KEY))||[];}catch(e){return[];}}
+function loadLogs(){try{const a=JSON.parse(localStorage.getItem(LOG_KEY));return Array.isArray(a)?a.filter(isObj):[];}catch(e){return[];}}
 function writeLogs(logs){
-  try{localStorage.setItem(LOG_KEY,JSON.stringify(logs.slice(0,50)));renderLogs();return true;}
+  try{writeList(LOG_KEY,logs.slice(0,50));renderLogs();return true;}
   catch(e){toast('寫入失敗：瀏覽器儲存空間受限');return false;}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function logTitle(l){return l.name?esc(l.name):`${esc(l.roast)}·${esc(l.master)}`;}
+/* 少了某一欄就顯示「—」。星數一定要夾住：負數會讓 repeat 拋錯，一筆壞掉就整個 App 打不開 */
+const tx=v=>typeof v==='string'||typeof v==='number'?esc(v):'—';
+const stars=n=>'★'.repeat(clamp(Math.round(+n)||0,0,5));
+function logTitle(l){return l.name?tx(l.name):`${tx(l.roast)}·${tx(l.master)}`;}
 
 function renderLogs(){
   const logs=loadLogs();
-  $('logCount').textContent=logs.length?`共 ${logs.length} 筆紀錄（點擊展開）`:'尚無紀錄';
+  $('logCount').textContent=brokenList(LOG_KEY)!==null?'⚠ 以前的紀錄讀不出來（原始資料還留著，沒有刪除）':logs.length?`共 ${logs.length} 筆紀錄（點擊展開）`:'尚無紀錄';
   $('logList').innerHTML=logs.map((l,i)=>`
     <div class="log-item">
       <div class="log-head">
         <span class="log-name">${logTitle(l)}</span>
-        <span class="log-star">${'★'.repeat(l.rating)||'—'}</span>
+        <span class="log-star">${stars(l.rating)||'—'}</span>
       </div>
-      <div class="log-meta">${l.date} ｜ ${esc(l.roast)}·${esc(l.master)} ｜ ${l.temp}°C / ${l.total}g${l.secs?` ｜ ${fmt(l.secs)}`:''}${VERDICT_TXT[l.verdict]?` ｜ ${VERDICT_TXT[l.verdict]}`:''}${BODY_TXT[l.body]?` ｜ ${BODY_TXT[l.body]}`:''}</div>
+      <div class="log-meta">${tx(l.date)} ｜ ${tx(l.roast)}·${tx(l.master)} ｜ ${tx(l.temp)}°C / ${tx(l.total)}g${l.secs>0?` ｜ ${fmt(l.secs)}`:''}${VERDICT_TXT[l.verdict]?` ｜ ${VERDICT_TXT[l.verdict]}`:''}${BODY_TXT[l.body]?` ｜ ${BODY_TXT[l.body]}`:''}</div>
       <div class="log-acts">
-        ${l.cfg?`<button class="btn-mini recall" data-i="${i}">重現</button>`:''}
+        ${isObj(l.cfg)?`<button class="btn-mini recall" data-i="${i}">重現</button>`:''}
         <button class="btn-mini rename" data-i="${i}">改名</button>
         <button class="btn-mini del" data-i="${i}">刪除</button>
       </div>
     </div>`).join('');
   const last=logs[0];
   $('lastBox').innerHTML = last
-    ? `上次沖煮：<b>${logTitle(last)}</b>　${last.date}　${last.temp}°C / ${last.total}g ${'★'.repeat(last.rating)}
-       ${last.cfg?'<button class="btn-mini recall" data-i="0" style="margin-left:6px">一鍵沿用</button>':''}`
+    ? `上次沖煮：<b>${logTitle(last)}</b>　${tx(last.date)}　${tx(last.temp)}°C / ${tx(last.total)}g ${stars(last.rating)}
+       ${isObj(last.cfg)?'<button class="btn-mini recall" data-i="0" style="margin-left:6px">一鍵沿用</button>':''}`
     : '尚無沖煮紀錄。完成第一杯後，這裡會顯示上次的參數並可一鍵沿用。';
   renderCalibration();
 }
@@ -3812,7 +3845,7 @@ function renderCustoms(){
       <div style="min-width:0">
         <div class="cn">${esc(c.name)}</div>
         <div class="cm">${c.steps.length} 段 ｜ 總時 ${fmt(c.steps.reduce((a,s)=>a+s.dur,0))}
-          ${c.ratio?` ｜ 1:${c.ratio}`:''}${c.temp?` ｜ ${c.temp}°C`:''}</div>
+          ${+c.ratio>0?` ｜ 1:${+c.ratio}`:''}${+c.temp>0?` ｜ ${+c.temp}°C`:''}</div>
       </div>
       <div class="acts">
         <button class="btn-mini cuse" data-id="${c.id}">使用</button>
@@ -3821,7 +3854,8 @@ function renderCustoms(){
       </div>
     </div>`).join('')
     : '<div class="hint">尚未建立自訂手法。你可以從零新建，或按「複製目前手法為範本」把現在這套參數存下來再微調。</div>')
-    +(bad?`<div class="hint">⚠ 有 ${bad} 套手法的資料不完整，先不列出來。原始資料還留著，沒有刪除。</div>`:'');
+    +(bad?`<div class="hint">⚠ 有 ${bad} 套手法的資料不完整，先不列出來。原始資料還留著，沒有刪除。</div>`:'')
+    +(brokenList(CUSTOM_KEY)!==null?'<div class="hint">⚠ 以前存的手法讀不出來。原始資料還留著，沒有刪除。</div>':'');
 }
 
 function addStepRow(s={action:'',dur:30,pct:100,pour:true}){
