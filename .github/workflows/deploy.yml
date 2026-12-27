@@ -24,6 +24,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # 配方基準、動作對照表、計時同步都在這裡把關：沒過就不發佈，手機上會繼續用上一版。
+      - name: Test
+        run: npm test
       - name: Build
         # GitHub Pages 專案站台位於 /<repo>/ 子路徑，需帶入對應 base。
         env:

@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "vite build --logLevel error && node tests/browser.mjs"
   },
   "devDependencies": {
     "vite": "^8.2.2",

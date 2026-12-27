@@ -162,6 +162,7 @@ export function loadApp({ storage = {}, expose = [], reducedMotion = false, cloc
     location: { reload() {} }, history: { replaceState() {}, pushState() {}, back() {} },
     fetch: () => Promise.reject(new Error('offline')), confirm: m => { confirms.push(m); return ctx.confirmAnswer; }, prompt: () => null, confirmAnswer,
     addEventListener: (t, fn) => (winL[t] = winL[t] || []).push(fn), scrollTo() {}, innerWidth: 402, innerHeight: 812, devicePixelRatio: 3,
+    getComputedStyle: () => ({ fontSize: '16px' }),
     matchMedia: q => /reduced-motion/.test(q) ? reduce : { matches: false, addEventListener() {}, addListener() {} },
   };
   ctx.window = ctx; ctx.globalThis = ctx;
@@ -173,11 +174,11 @@ export function loadApp({ storage = {}, expose = [], reducedMotion = false, cloc
   vm.runInContext(scriptOf(html) + `\n;globalThis.__T={${acc}};`, ctx, { filename: 'index.html' });
   const T = ctx.__T;
   const app = {
-    T, ctx, clock, ls, els: byId, spoken, beeps, buzzes, toasts, confirms,
+    T, ctx, clock, ls, $: byId, spoken, beeps, buzzes, toasts, confirms,
     /* 直接設定參數並重算：沒給的欄位回到固定的起點，測試之間才不會互相影響 */
     setup(o = {}) {
       Object.assign(T.S, { dose: 20, roast: 'light', process: 'washed', origin: 'africa', dripper: 'v60', master: 'threepour', tweak: 0,
-        ratioOverride: null, grinder: null, preRoom: false, grindAdj: 0, tempAdj: 0, grindAdjFor: null }, o);
+        ratioOverride: null, grinder: null, preRoom: false, grindAdj: 0, tempAdj: 0, grindAdjFor: null, roastRise: null }, o);
       T.calc(); return T.P;
     },
     click: id => byId(id).click(),
